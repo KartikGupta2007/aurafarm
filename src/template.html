@@ -97,6 +97,8 @@ button { cursor: pointer; }
 .pill[aria-pressed="true"] { background: var(--key); color: var(--ground); border-color: var(--key); }
 .cta { border: 0; border-radius: 999px; padding: 13px 20px; font-weight: 900; font-size: 15px; color: var(--ground); background: #fff; }
 .cta.main { background: var(--key); }
+.start { display: inline-flex; align-items: center; gap: 10px; margin-top: clamp(22px, 4vh, 40px); font-size: 17px; padding: 15px 26px; }
+.start svg { width: 20px; height: 20px; }
 .status { min-height: 1.4em; margin-top: 12px; font-size: 14px; color: rgba(255, 255, 255, .85); }
 .status a { color: #fff; font-weight: 800; }
 
@@ -571,7 +573,7 @@ const ranks = [...R.ranks].reverse(); // lowest first
 const tiers = [...A.tiers].map(([min, name]) => [min ?? -Infinity, name]); // highest first
 const tierFor = (total) => tiers.find(([min]) => total >= min)[1];
 
-add({ kind: 'teaser', theme: 'lime', field: 'arcs', head: `Your **${W.year}** in **${toolLabel}**`, body: 'Spotify gave you an audio twin. This gives you an aura audit.' });
+add({ kind: 'teaser', theme: 'lime', field: 'arcs', head: `Your **${W.year}** in **${toolLabel}**`, body: 'Spotify gave you an audio twin. This gives you an aura audit.', start: true });
 add({
   kind: 'teaser', theme: 'magenta', field: 'blobs',
   head: solo ? `You and ${toolLabel} had **a lot** to say this year.` : 'You and your AIs had **a lot** to say this year.',
@@ -646,6 +648,15 @@ function build(page) {
   if (page.kind === 'teaser') {
     put('head', rich('headline', page.head));
     put('body', h('p', 'body', page.body));
+    // Browsers only allow sound after a click, so the first page asks for one.
+    if (page.start) {
+      const start = h('button', 'cta main start', 'Start the audit');
+      start.type = 'button';
+      start.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg>');
+      // Wait briefly for audio to start so the first whoosh is heard, but never block the story on it.
+      start.onclick = () => Promise.race([sound.unlock(), new Promise((done) => setTimeout(done, 150))]).then(syncSound).finally(() => step(1));
+      put('start', start);
+    }
   } else if (page.kind === 'messages') {
     put('label', h('p', 'tier', ranks[0][1]));
     put('hero', h('p', 'hero', '0'));
@@ -721,9 +732,10 @@ function estimate(page) {
 // ---------- what each page does once it has slid in ----------
 const PLAY = {
   teaser(page, run) {
-    const { head, body } = page.parts;
+    const { head, body, start } = page.parts;
     run.enter(head, 0, 90);
     run.fade(body, BODY_AT);
+    run.enter(start, BODY_AT + 300, 24);
   },
 
   stat(page, run) {
@@ -1080,6 +1092,11 @@ let chrome = [];
 let nextTimer = 0;
 
 function showNext(page) {
+  if (page === 0) {
+    // The Start button is the call to action here; just say how else to move on.
+    chrome = [hint.animate([{ opacity: 0 }, { opacity: 0.8 }], { duration: 600, fill: 'both' })];
+    return;
+  }
   if (page === pages.length - 1) return;
   const [label, disc] = nextBtn.children;
   nextBtn.hidden = false;
@@ -1087,7 +1104,6 @@ function showNext(page) {
     label.animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 480, easing: EASE.out, fill: 'both' }),
     disc.animate([{ opacity: 0, transform: 'scale(.75)' }, { opacity: 1, transform: 'none' }], { duration: 480, delay: 150, easing: EASE.out, fill: 'both' }),
   ];
-  if (page === 0) chrome.push(hint.animate([{ opacity: 0 }, { opacity: 0.8 }], { duration: 600, fill: 'both' }));
 }
 
 function go(i, replay = false) {
@@ -1151,6 +1167,7 @@ for (const type of ['pointerdown', 'keydown', 'touchend']) {
     if (!e.target.closest?.('#sound')) sound.unlock().then(syncSound);
   });
 }
+sound.unlock().then(syncSound, () => {});
 const motionBtn = document.getElementById('motion');
 document.body.classList.toggle('calm', calm);
 motionBtn.hidden = !calm;
