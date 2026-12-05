@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>aurafarm: your year with AI, audited</title>
+<style>
+:root {
+  --ink: #120B3A; --magenta: #FF2E93; --lime: #C8FF3D; --blue: #3527FF;
+  --orange: #FF6B1A; --lilac: #CDB4FF; --butter: #FFF06A;
+  --display: "Futura", "Avenir Next Condensed", "Arial Black", Impact, system-ui, sans-serif;
+  --body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --fg: #fff;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-snap-type: y proximity; scroll-behavior: smooth; }
+body { background: var(--ink); font-family: var(--body); -webkit-font-smoothing: antialiased; }
+button { font: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--fg); outline-offset: 3px; }
+
+.slide {
+  position: relative; min-height: 100svh; overflow: hidden; scroll-snap-align: start;
+  background: var(--bg); color: var(--fg);
+  display: flex; flex-direction: column; justify-content: flex-end;
+  padding: 72px clamp(24px, 6vw, 96px) clamp(40px, 9vh, 96px);
+}
+/* content waits off-stage until its section scrolls into view, then animates in */
+.slide:not(.on):not(.share) .content > *, .slide:not(.on) .sticker { opacity: 0; }
+/* grain, so flat colors feel printed rather than digital */
+.slide::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 3; opacity: .18; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.content { position: relative; z-index: 2; max-width: 1100px; pointer-events: none; }
+.band + .content, .band + .sticker + .content { padding-top: clamp(48px, 8vw, 120px); }
+.kicker { font-size: clamp(20px, 2.6vw, 34px); font-weight: 700; margin-bottom: .3em; }
+.bigwrap { position: relative; font-size: clamp(88px, 19vw, 300px); margin-bottom: .14em; }
+/* slides with a list or chart get a smaller number so everything fits one screen */
+.dense .bigwrap { font-size: clamp(72px, min(13vw, 17vh), 200px); }
+.bigwrap.words { font-size: clamp(60px, 10.5vw, 180px); }
+/* reserve room above the number so the echo stack never covers the kicker */
+.bigwrap.echoed { padding-top: .6em; }
+.big {
+  display: block; font-family: var(--display); font-weight: 900; font-stretch: condensed;
+  font-size: 1em; line-height: .86; letter-spacing: -.035em; overflow-wrap: anywhere;
+}
+.words .big { line-height: .9; }
+.echo { position: absolute; left: 0; right: 0; bottom: 0; color: transparent; -webkit-text-stroke: 2px var(--fg); pointer-events: none; }
+.e1 { transform: translateY(-.3em); opacity: .5; }
+.e2 { transform: translateY(-.6em); opacity: .22; }
+.unit { font-family: var(--display); font-weight: 900; font-stretch: condensed; font-size: clamp(28px, 4vw, 56px); margin-top: .1em; }
+.sub { font-size: clamp(19px, 2.3vw, 30px); font-weight: 600; line-height: 1.25; max-width: 30ch; margin-top: .7em; }
+.note { font-size: clamp(14px, 1.4vw, 18px); line-height: 1.4; max-width: 52ch; margin-top: 1em; opacity: .8; }
+.list { list-style: none; margin-top: 1em; display: grid; gap: .25em; font-size: clamp(17px, 2vw, 26px); font-weight: 700; max-width: 640px; }
+.list li { display: flex; justify-content: space-between; gap: 1em; border-bottom: 2px solid color-mix(in srgb, var(--fg) 25%, transparent); padding-bottom: .2em; }
+.list li span:last-child { font-variant-numeric: tabular-nums; opacity: .75; }
+.hours { display: flex; align-items: flex-end; gap: 3px; height: 90px; margin-top: 1.2em; max-width: 640px; }
+.hours i { flex: 1; background: color-mix(in srgb, var(--fg) 35%, transparent); border-radius: 3px 3px 0 0; min-height: 3px; }
+.hours i.peak { background: var(--a1); }
+.modelbars { margin-top: 1.2em; display: grid; gap: 8px; max-width: 640px; }
+.modelbars div { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: clamp(15px, 1.6vw, 20px); }
+.modelbars b { height: 18px; background: var(--fg); border-radius: 9px; min-width: 6px; }
+
+/* decoration */
+.shape { position: absolute; z-index: 1; pointer-events: none; }
+.circle { border-radius: 50%; background: var(--c); }
+.ring { border-radius: 50%; border: clamp(14px, 2.5vw, 34px) solid var(--c); }
+.blob { background: var(--c); border-radius: 62% 38% 46% 54% / 48% 60% 40% 52%; }
+.burst { background: var(--c); }
+.spin { animation: spin 26s linear infinite; }
+.float { animation: float 7s ease-in-out infinite alternate; }
+.band {
+  position: relative; flex-shrink: 0; margin: clamp(16px, 5vh, 56px) -12vw auto; z-index: 1; transform: rotate(-5deg);
+  background: var(--a1); color: var(--a1fg); overflow: hidden; white-space: nowrap; pointer-events: none;
+  font-family: var(--display); font-weight: 900; font-stretch: condensed; font-size: clamp(30px, 5vw, 64px); padding: .12em 0;
+}
+.band span { display: inline-block; animation: marquee 22s linear infinite; }
+.sticker {
+  position: absolute; z-index: 2; right: clamp(20px, 7vw, 120px); top: clamp(90px, 16vh, 180px);
+  width: clamp(120px, 17vw, 220px); aspect-ratio: 1; border-radius: 50%;
+  background: var(--butter); color: var(--ink); display: grid; place-items: center; text-align: center;
+  font-family: var(--display); font-weight: 900; font-stretch: condensed; font-size: clamp(22px, 3vw, 40px); line-height: .95;
+  padding: 12px; transform: rotate(12deg); animation: wobble 3s ease-in-out infinite alternate; pointer-events: none;
+}
+.sticker small { display: block; font-family: var(--body); font-size: .4em; font-weight: 700; }
+
+/* the one entrance per slide: number punches in, echoes stack up behind it */
+.on .main { animation: punch .7s cubic-bezier(.2, 1.5, .4, 1) both; }
+.on .e1 { animation: rise .6s .15s cubic-bezier(.2, 1.2, .4, 1) both; }
+.on .e2 { animation: rise .6s .3s cubic-bezier(.2, 1.2, .4, 1) both; }
+.on .kicker { animation: fade .4s both; }
+.on .sub, .on .note, .on .list, .on .hours, .on .modelbars, .on .unit { animation: fade .5s .45s both; }
+.on .sticker { animation: slap .5s .6s cubic-bezier(.2, 1.6, .4, 1) both, wobble 3s 1.1s ease-in-out infinite alternate; }
+@keyframes punch { from { transform: scale(.55) rotate(-6deg); opacity: 0; } }
+@keyframes rise { from { transform: translateY(0); opacity: 0; } }
+@keyframes fade { from { opacity: 0; transform: translateY(12px); } }
+@keyframes slap { from { transform: scale(2.4) rotate(-30deg); opacity: 0; } }
+@keyframes wobble { from { transform: rotate(9deg); } to { transform: rotate(15deg) scale(1.04); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes float { to { transform: translate(-3vw, 4vh) rotate(18deg); } }
+@keyframes marquee { to { transform: translateX(-50%); } }
+
+/* page chrome */
+.progress { position: fixed; top: 0; left: 0; right: 0; height: 6px; z-index: 10; background: var(--fg); transform-origin: 0 50%; transform: scaleX(var(--p, 0)); }
+.hint { position: absolute; z-index: 2; bottom: 28px; right: clamp(24px, 6vw, 96px); font-size: 15px; font-weight: 800; }
+.hint::after { content: ""; display: block; width: 14px; height: 14px; margin: 10px auto 0; border-right: 3px solid; border-bottom: 3px solid; transform: rotate(45deg); animation: nudge 1.4s ease-in-out infinite; }
+@keyframes nudge { 50% { translate: 0 8px; } }
+
+/* Where the browser supports scroll-driven animation, decoration moves with your scroll
+   instead of on a timer. Elsewhere the timed spin and float above still run. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .shape { animation: drift linear both; animation-timeline: view(); }
+    .band span { animation: slide-x linear both; animation-timeline: view(); }
+    .bigwrap { animation: zoom linear both; animation-timeline: view(); animation-range: entry 10% cover 45%; }
+  }
+}
+@keyframes drift { from { translate: 0 35vh; rotate: -50deg; scale: .7; } to { translate: 0 -35vh; rotate: 50deg; scale: 1.15; } }
+@keyframes slide-x { from { transform: translateX(0); } to { transform: translateX(-40%); } }
+@keyframes zoom { from { scale: .82; } }
+
+/* share slide */
+.share .content { pointer-events: auto; z-index: 6; max-width: none; display: grid; gap: 18px; }
+.share h2 { font-family: var(--display); font-weight: 900; font-stretch: condensed; font-size: clamp(40px, 6vw, 84px); line-height: .9; }
+.share canvas { max-width: 100%; max-height: 52vh; width: auto; height: auto; border-radius: 14px; box-shadow: 0 20px 60px rgba(0, 0, 0, .45); justify-self: start; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; }
+.pill { border: 2px solid currentColor; background: none; color: inherit; border-radius: 999px; padding: 10px 18px; font-weight: 800; font-size: 15px; }
+.pill[aria-pressed="true"] { background: var(--fg); color: var(--ink); }
+.cta { border: 0; border-radius: 999px; padding: 14px 22px; font-weight: 900; font-size: 16px; color: var(--ink); }
+.status { font-size: 14px; min-height: 1.2em; opacity: .8; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: 0s !important; animation-iteration-count: 1 !important; }
+  .slide .content > *, .slide .sticker { opacity: 1 !important; }
+}
+@media (max-width: 640px) {
+  .sticker { top: 70px; }
+  .hours { height: 60px; }
+}
+</style>
+</head>
+<body>
+<div class="progress" id="progress" aria-hidden="true"></div>
+<main id="stage"></main>
+
+<script>
+const W = /*__WRAP__*/null;
+const R = W.roast;
+const C = { ink: '#120B3A', magenta: '#FF2E93', lime: '#C8FF3D', blue: '#3527FF', orange: '#FF6B1A', lilac: '#CDB4FF', butter: '#FFF06A', white: '#FFFFFF' };
+const DISPLAY = '"Futura", "Avenir Next Condensed", "Arial Black", Impact, sans-serif';
+const BODY = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const fmt = (n) => Math.round(n).toLocaleString('en-US');
+const compact = (n) => Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(n);
+const hourLabel = (h) => `${h % 12 || 12}${h < 12 ? 'am' : 'pm'}`;
+const signed = (n) => (n >= 0 ? '+' : '-') + fmt(Math.abs(n));
+const count = (n, word) => `${fmt(n)} ${word}${n === 1 ? '' : 's'}`;
+const A = W.aura;
+const cmd = `npx ${W.pkg}`;
+const solo = W.tools.length === 1;
+const toolLabel = solo ? W.tools[0].name : 'AI coding';
+
+const h = (tag, cls, text) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+};
+const list = (rows) => {
+  const ul = h('ol', 'list');
+  for (const [a, b] of rows) {
+    const li = h('li');
+    li.append(h('span', '', a), h('span', '', b));
+    ul.append(li);
+  }
+  return ul;
+};
+
+const slides = [
+  { bg: C.ink, fg: C.white, a1: C.magenta, a2: C.lime, shapes: [['burst', C.magenta, '72%', '-8%', 46], ['ring', C.lime, '-12%', '8%', 30]],
+    kicker: 'Your', big: { text: String(W.year) }, unit: `in ${toolLabel}`, sub: 'Spotify gave you an audio twin. This gives you an aura audit. Brutally honest. Nothing leaves your laptop.', hint: 'Scroll. It gets worse.' },
+  { bg: C.blue, fg: C.white, a1: C.lime, shapes: [['circle', C.magenta, '78%', '62%', 38], ['blob', C.lime, '-14%', '-12%', 30]],
+    sticker: [R.rank, 'certified'], kicker: solo ? `This year you and ${toolLabel} traded` : 'This year you and your AIs traded', big: { value: W.messages, f: fmt }, unit: 'messages', sub: R.messages,
+    note: `${fmt(W.prompts)} prompts typed. ${fmt(W.sessions)} sessions. ${fmt(W.activeDays)} active days. ${fmt(W.toolCalls)} tool calls it ran so you did not have to.` },
+  R.tools && { bg: C.butter, fg: C.ink, a1: C.ink, a1fg: C.butter, band: W.tools.map((t) => t.name).join(' \u00d7 '),
+    kicker: 'Your AI roster', big: { text: W.tools[0].name, words: true }, unit: 'is your main', sub: R.tools,
+    extra: () => list(W.tools.map((t) => [t.name, `${count(t.prompts, 'prompt')} \u00b7 ${t.share}%`])) },
+  W.tokens && { bg: C.lime, fg: C.ink, a1: C.ink, a1fg: C.lime, band: `${compact(W.tokens)} tokens`, shapes: [['burst', C.magenta, '80%', '58%', 30]],
+    kicker: 'Which pushed', big: { value: W.tokens, f: compact }, unit: 'tokens through the model', sub: R.tokens },
+  W.cost && { bg: C.magenta, fg: C.white, a1: C.butter, shapes: [['blob', C.butter, '70%', '-10%', 40], ['ring', C.ink, '-10%', '60%', 26]],
+    kicker: 'At API prices that is about', big: { value: W.cost.usd, f: (v) => '$' + fmt(v) }, sub: R.cost,
+    note: `Estimated from your token counts at public API rates${W.cost.allTime ? ', all-time' : ''}${W.cost.unpriced.length ? `, without ${W.cost.unpriced.join(', ')} (no public price we trust)` : ''}. You probably paid less. Probably.` },
+  W.models.length && { bg: C.orange, fg: C.ink, a1: C.ink, shapes: [['circle', C.lilac, '74%', '-16%', 44]],
+    kicker: 'Your ride or die', big: { text: W.models[0].name, words: true }, sub: R.model,
+    extra: () => {
+      const box = h('div', 'modelbars');
+      for (const m of W.models.filter((m) => m.pct > 0)) {
+        const row = h('div');
+        const bar = h('b');
+        bar.style.width = `${Math.max(1, m.pct) * 4}px`;
+        row.append(bar, `${m.name} ${m.pct}%`);
+        box.append(row);
+      }
+      return box;
+    } },
+  W.peakHour != null && { bg: C.ink, fg: C.white, a1: C.orange, shapes: [['circle', C.orange, '76%', '-14%', 34], ['ring', C.lilac, '84%', '30%', 18]],
+    kicker: 'Your peak hour', big: { text: hourLabel(W.peakHour) }, sub: R.hours, note: R.weekend,
+    extra: () => {
+      const box = h('div', 'hours');
+      const max = Math.max(...W.hours, 1);
+      W.hours.forEach((v, i) => {
+        const bar = h('i', i === W.peakHour ? 'peak' : '');
+        bar.style.height = `${(v / max) * 100}%`;
+        box.append(bar);
+      });
+      return box;
+    } },
+  { bg: C.lilac, fg: C.ink, a1: C.blue, a1fg: C.white, band: 'touch grass touch grass', shapes: [['burst', C.blue, '78%', '52%', 30]],
+    kicker: 'Longest streak', big: { value: W.longestStreak, f: fmt }, unit: 'days in a row', sub: R.streak, note: R.busiest },
+  R.lazy && { bg: C.butter, fg: C.ink, a1: C.magenta, shapes: [['blob', C.magenta, '72%', '-8%', 36]],
+    kicker: `Prompts that were just "${W.lazy.top}"`, big: { value: W.lazy.count, f: fmt }, unit: 'times', sub: R.lazy },
+  { bg: C.ink, fg: C.white, a1: C.magenta, a1fg: C.white, band: 'FIX IT FIX IT FIX IT',
+    kicker: 'The rage report', big: { value: W.rage.total, f: fmt }, unit: 'unhinged prompts', sub: R.rage,
+    extra: () => list([['"Fix it" energy', fmt(W.rage.fixIt)], ['Swears', fmt(W.rage.swears)], ['ALL CAPS', fmt(W.rage.caps)], ['Pleases and thank-yous', fmt(W.manners)]]),
+    note: R.manners },
+  R.slash && { bg: C.blue, fg: C.white, a1: C.butter, shapes: [['burst', C.butter, '78%', '-10%', 34]],
+    kicker: 'Your most-typed command', big: { text: W.slash.top[0][0], words: true }, sub: R.slash,
+    extra: () => list(W.slash.top.slice(1).map(([c, n]) => [c, fmt(n)])) },
+  R.longest && { bg: C.orange, fg: C.ink, a1: C.ink, shapes: [['circle', C.butter, '74%', '-14%', 40]],
+    kicker: 'Your longest prompt', big: { value: W.longestPrompt, f: fmt }, unit: 'characters', sub: R.longest },
+  { bg: C.lime, fg: C.ink, a1: C.ink, shapes: [['burst', C.magenta, '82%', '-6%', 30]],
+    kicker: 'Your aura, audited', big: { value: A.total, f: signed }, unit: `aura. ${A.tier}.`, sub: A.line,
+    extra: () => list([...A.items].sort((a, b) => Math.abs(b.points) - Math.abs(a.points)).slice(0, 6).map((i) => [i.reason, signed(i.points)])) },
+  { bg: C.magenta, fg: C.white, a1: C.lime, a1fg: C.ink, band: W.archetype.name, shapes: [['burst', C.blue, '80%', '40%', 34]],
+    kicker: 'All of which makes you', big: { text: W.archetype.name, words: true }, sub: W.archetype.why },
+  { share: true, bg: C.ink, fg: C.white, a1: C.lime },
+].filter(Boolean);
+
+function burstPath(points = 14) {
+  const pts = [];
+  for (let i = 0; i < points * 2; i++) {
+    const r = i % 2 ? 36 : 50;
+    const a = (Math.PI * i) / points;
+    pts.push(`${50 + r * Math.cos(a)}% ${50 + r * Math.sin(a)}%`);
+  }
+  return `polygon(${pts.join(',')})`;
+}
+
+function bigBlock(big) {
+  // Echo outlines only behind short values; long words would collide.
+  const wrap = h('div', `bigwrap ${big.words ? 'words' : 'echoed'}`);
+  const text = big.text ?? big.f(big.value);
+  const layers = big.words ? ['main'] : ['echo e2', 'echo e1', 'main'];
+  for (const layer of layers) {
+    const span = h('span', `big ${layer}`, text);
+    if (layer !== 'main') span.setAttribute('aria-hidden', 'true');
+    if (big.value != null) span.dataset.count = '';
+    wrap.append(span);
+  }
+  return wrap;
+}
+
+function buildSlide(s) {
+  const el = h('section', `slide${s.share ? ' share' : ''}${s.extra ? ' dense' : ''}`);
+  el.style.setProperty('--bg', s.bg);
+  el.style.setProperty('--fg', s.fg);
+  el.style.setProperty('--a1', s.a1);
+  el.style.setProperty('--a1fg', s.a1fg || s.fg);
+  for (const [kind, color, left, top, size] of s.shapes || []) {
+    const sh = h('div', `shape ${kind} ${kind === 'burst' ? 'spin' : 'float'}`);
+    sh.style.cssText += `--c:${color};left:${left};top:${top};width:${size}vmax;height:${size}vmax;`;
+    if (kind === 'burst') sh.style.clipPath = burstPath();
+    el.append(sh);
+  }
+  if (s.band) {
+    const band = h('div', 'band');
+    band.setAttribute('aria-hidden', 'true');
+    band.append(h('span', '', `${s.band} • `.repeat(12)));
+    el.append(band);
+  }
+  if (s.sticker) {
+    const st = h('div', 'sticker', s.sticker[0]);
+    st.prepend(h('small', '', s.sticker[1]));
+    el.append(st);
+  }
+  const c = h('div', 'content');
+  if (s.share) buildShare(c);
+  else {
+    if (s.kicker) c.append(h('p', 'kicker', s.kicker));
+    c.append(bigBlock(s.big));
+    if (s.unit) c.append(h('p', 'unit', s.unit));
+    if (s.sub) c.append(h('p', 'sub', s.sub));
+    if (s.extra) c.append(s.extra());
+    if (s.note) c.append(h('p', 'note', s.note));
+  }
+  el.append(c);
+  if (s.hint) el.append(h('p', 'hint', s.hint));
+  return el;
+}
+
+// ---------- share card (Canvas 2D, no libraries) ----------
+const FORMATS = {
+  x: { label: 'X post', w: 1200, h: 675 },
+  linkedin: { label: 'LinkedIn', w: 1200, h: 1200 },
+  story: { label: 'Story', w: 1080, h: 1920 },
+};
+let format = 'x';
+const canvas = document.createElement('canvas');
+
+function wrapLines(ctx, text, maxWidth) {
+  const words = text.split(' ');
+  const lines = [];
+  let line = '';
+  for (const word of words) {
+    const test = line ? `${line} ${word}` : word;
+    if (ctx.measureText(test).width > maxWidth && line) {
+      lines.push(line);
+      line = word;
+    } else line = test;
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+function drawCard() {
+  const { w, h: H } = FORMATS[format];
+  canvas.width = w;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  const m = Math.min(w, H);
+  const pad = m * 0.07;
+  const display = (px) => { ctx.font = `900 ${px}px ${DISPLAY}`; if ('fontStretch' in ctx) ctx.fontStretch = 'condensed'; };
+  const body = (px, weight = 700) => { ctx.font = `${weight} ${px}px ${BODY}`; if ('fontStretch' in ctx) ctx.fontStretch = 'normal'; };
+
+  ctx.fillStyle = C.ink;
+  ctx.fillRect(0, 0, w, H);
+  // decoration first, text on top
+  ctx.fillStyle = C.magenta;
+  ctx.beginPath(); ctx.arc(w * 0.95, H * 0.02, m * 0.36, 0, Math.PI * 2); ctx.fill();
+
+  // aura tier sticker
+  const sr = m * 0.12;
+  ctx.save();
+  ctx.translate(w - pad - sr * 0.9, pad + sr * 0.9);
+  ctx.rotate(0.21);
+  ctx.fillStyle = C.butter;
+  ctx.beginPath(); ctx.arc(0, 0, sr, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = C.ink; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  body(sr * 0.2); ctx.fillText('certified', 0, -sr * 0.32);
+  let rs = sr * 0.5; display(rs);
+  while (ctx.measureText(A.tier).width > sr * 1.6) display((rs -= 2));
+  ctx.fillText(A.tier, 0, sr * 0.12);
+  ctx.restore();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+
+  let y = pad + m * 0.05;
+  ctx.fillStyle = C.white; body(m * 0.045);
+  ctx.fillText(`My ${W.year} in ${toolLabel}`, pad, y);
+  y += m * 0.08;
+  ctx.fillStyle = C.lilac; body(m * 0.035, 600);
+  ctx.fillText('The verdict:', pad, y);
+
+  // archetype: largest size that fits in two lines
+  const textW = w - pad * 2 - (format === 'x' ? sr * 1.6 : 0);
+  let size = (format === 'story' ? 0.2 : 0.17) * m;
+  let lines;
+  for (;;) {
+    display(size);
+    lines = wrapLines(ctx, W.archetype.name, textW);
+    if ((lines.length <= 2 && lines.every((l) => ctx.measureText(l).width <= textW)) || size < 30) break;
+    size -= 4;
+  }
+  ctx.fillStyle = C.lime;
+  for (const line of lines) { y += size * 0.92; ctx.fillText(line, pad, y); }
+
+  y += m * 0.06;
+  ctx.fillStyle = C.white; body(m * 0.034, 600);
+  for (const line of wrapLines(ctx, W.archetype.why, w - pad * 2).slice(0, 3)) { ctx.fillText(line, pad, y); y += m * 0.045; }
+
+  // stat tiles anchored to the bottom
+  const stats = [
+    [signed(A.total), 'aura farmed', C.lime],
+    [compact(W.tokens), 'tokens', C.magenta],
+    W.cost ? ['$' + fmt(W.cost.usd), 'at API prices', C.butter] : [fmt(W.activeDays), 'active days', C.butter],
+    [`${W.longestStreak}d`, 'best streak', C.lilac],
+  ];
+  const cols = format === 'x' ? 4 : 2;
+  const rows = stats.length / cols;
+  const gap = m * 0.025;
+  const footH = m * 0.08;
+  const tileH = format === 'x' ? H * 0.22 : format === 'story' ? H * 0.12 : H * 0.17;
+  const tileW = (w - pad * 2 - gap * (cols - 1)) / cols;
+  const top = H - pad - footH - rows * tileH - (rows - 1) * gap;
+  stats.forEach(([value, label, color], i) => {
+    const x = pad + (i % cols) * (tileW + gap);
+    const ty = top + Math.floor(i / cols) * (tileH + gap);
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.roundRect(x, ty, tileW, tileH, m * 0.025); ctx.fill();
+    ctx.fillStyle = C.ink;
+    let vs = tileH * 0.46; display(vs);
+    while (ctx.measureText(value).width > tileW * 0.86) display((vs -= 2));
+    ctx.fillText(value, x + tileW * 0.07, ty + tileH * 0.55);
+    body(tileH * 0.16, 700);
+    ctx.fillText(label, x + tileW * 0.07, ty + tileH * 0.82);
+  });
+
+  // Tall cards have room between the verdict and the tiles: fill it with the roast lines.
+  if (format === 'story') {
+    const lineH = m * 0.058;
+    let ry = y + m * 0.12;
+    ctx.fillStyle = C.lilac; body(m * 0.035, 600);
+    ctx.fillText('The receipts:', pad, ry);
+    ry += m * 0.09;
+    [R.messages, R.hours, R.rage].filter(Boolean).forEach((text, i) => {
+      body(m * 0.042, 700);
+      const lines = wrapLines(ctx, text, w - pad * 2 - m * 0.06);
+      if (ry + lines.length * lineH > top - m * 0.04) return;
+      ctx.fillStyle = [C.lime, C.magenta, C.butter][i];
+      ctx.fillRect(pad, ry - m * 0.04, m * 0.016, lines.length * lineH);
+      ctx.fillStyle = C.white;
+      for (const line of lines) { ctx.fillText(line, pad + m * 0.05, ry); ry += lineH; }
+      ry += m * 0.05;
+    });
+  }
+
+  ctx.fillStyle = C.white; body(m * 0.034, 800);
+  ctx.fillText(cmd, pad, H - pad);
+  ctx.textAlign = 'right'; body(m * 0.028, 600); ctx.globalAlpha = 0.7;
+  ctx.fillText('100% local. 0% mercy.', w - pad, H - pad);
+  ctx.globalAlpha = 1; ctx.textAlign = 'left';
+}
+
+function shareText(kind) {
+  const stats = [
+    `${signed(A.total)} aura (${A.tier})`,
+    `${fmt(W.messages)} messages`,
+    `${compact(W.tokens)} tokens`,
+    W.cost && `~$${fmt(W.cost.usd)} at API prices`,
+    `${W.longestStreak}-day streak`,
+  ].filter(Boolean).join('\n');
+  if (kind === 'x') {
+    const full = `I audited my ${W.year} aura in ${toolLabel}:\n\n${stats}\n\nVerdict: ${W.archetype.name}. ${W.archetype.why}\n\nCheck yours: ${cmd}`;
+    return full.length <= 280 ? full : `I audited my ${W.year} aura in ${toolLabel}:\n\n${stats}\n\nVerdict: ${W.archetype.name}.\n\nCheck yours: ${cmd}`;
+  }
+  return `I let my terminal audit my year with AI.\n\nIt chose violence.\n\n${stats}\n\nVerdict: "${W.archetype.name}". ${W.archetype.why}\n\nHere's what it taught me about B2B sales:\nnothing. It just roasted me.\n\nIt reads your local ${W.tools.map((t) => t.name).join(' / ')} history. Nothing leaves your machine.\n\nTry it: ${cmd}\n\nAgree?`;
+}
+
+function buildShare(c) {
+  c.append(h('h2', '', 'Flex it. Or keep it in the app.'));
+  const fmts = h('div', 'row');
+  for (const [key, f] of Object.entries(FORMATS)) {
+    const b = h('button', 'pill', `${f.label} ${f.w}×${f.h}`);
+    b.setAttribute('aria-pressed', String(key === format));
+    b.onclick = () => {
+      format = key;
+      fmts.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      drawCard();
+    };
+    fmts.append(b);
+  }
+  const status = h('p', 'status');
+  status.setAttribute('role', 'status');
+  const blob = () => new Promise((res) => canvas.toBlob(res, 'image/png'));
+  const actions = h('div', 'row');
+  const action = (label, color, fn) => {
+    const b = h('button', 'cta', label);
+    b.style.background = color;
+    b.onclick = fn;
+    actions.append(b);
+  };
+  action('Download image', C.lime, async () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(await blob());
+    a.download = `aurafarm-${W.year}-${format}.png`;
+    a.click();
+    status.textContent = 'Downloaded. Attach it to your post.';
+  });
+  action('Copy image', C.lilac, async () => {
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob() })]);
+      status.textContent = 'Copied. Paste it straight into your post.';
+    } catch {
+      status.textContent = 'This browser blocked the copy. Use Download image instead.';
+    }
+  });
+  action('Post on X', C.white, () => {
+    window.open(`https://x.com/intent/post?text=${encodeURIComponent(shareText('x'))}`, '_blank', 'noopener');
+    status.textContent = 'Attach the downloaded image before you post.';
+  });
+  action('Post on LinkedIn', C.butter, () => {
+    window.open(`https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(shareText('linkedin'))}`, '_blank', 'noopener');
+    status.textContent = 'Attach the downloaded image before you post.';
+  });
+  action('Back to the top', C.orange, () => scrollTo({ top: 0 }));
+  c.append(fmts, canvas, actions, status);
+}
+
+// ---------- scroll page ----------
+const stage = document.getElementById('stage');
+const progress = document.getElementById('progress');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const sections = slides.map((s) => ({ s, el: buildSlide(s) }));
+stage.append(...sections.map(({ el }) => el));
+drawCard();
+
+function countUp(el, big) {
+  const spans = el.querySelectorAll('[data-count]');
+  if (!spans.length) return;
+  const start = performance.now();
+  const step = (t) => {
+    const p = reduced ? 1 : Math.min(1, (t - start) / 1200);
+    const text = big.f(big.value * (1 - Math.pow(1 - p, 3)));
+    spans.forEach((x) => (x.textContent = text));
+    if (p < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+// A section animates in once a third of it is on screen, and resets once it has fully left,
+// so scrolling back up replays it.
+const observer = new IntersectionObserver(
+  (entries) => {
+    for (const entry of entries) {
+      const { s } = sections.find((x) => x.el === entry.target);
+      if (entry.intersectionRatio >= 0.35 && !entry.target.classList.contains('on')) {
+        entry.target.classList.add('on');
+        document.body.style.setProperty('--fg', s.fg);
+        if (s.big) countUp(entry.target, s.big);
+      } else if (!entry.isIntersecting) {
+        entry.target.classList.remove('on');
+      }
+    }
+  },
+  { threshold: [0, 0.35] },
+);
+sections.forEach(({ el }) => observer.observe(el));
+
+addEventListener('scroll', () => {
+  const max = document.documentElement.scrollHeight - innerHeight;
+  progress.style.setProperty('--p', max > 0 ? scrollY / max : 0);
+}, { passive: true });
+</script>
+</body>
+</html>

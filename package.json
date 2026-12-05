@@ -1,0 +1,40 @@
+{
+  "name": "aurafarm",
+  "version": "0.1.0",
+  "description": "How much aura did you farm with AI this year? A brutally honest, scroll-animated year in review for Claude Code, Codex, Gemini CLI and Antigravity. Runs 100% locally.",
+  "type": "module",
+  "bin": {
+    "aurafarm": "bin/aurafarm.js"
+  },
+  "files": [
+    "bin",
+    "src"
+  ],
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "claude-code",
+    "codex",
+    "gemini-cli",
+    "antigravity",
+    "aura",
+    "wrapped",
+    "year-in-review",
+    "roast",
+    "cli"
+  ],
+  "author": "Kartik Gupta",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/KartikGupta2007/aurafarm.git"
+  },
+  "homepage": "https://github.com/KartikGupta2007/aurafarm#readme",
+  "bugs": {
+    "url": "https://github.com/KartikGupta2007/aurafarm/issues"
+  }
+}
