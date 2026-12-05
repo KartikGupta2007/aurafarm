@@ -629,7 +629,12 @@ add({
 if (R.tools) {
   add({ kind: 'stat', theme: 'butter', field: 'blobs', label: 'Your AI roster', word: W.tools[0].name, unit: 'is your main', rows: W.tools.map((t) => [t.name, `${count(t.prompts, 'prompt')} · ${t.share}%`]), cycle: true, body: R.tools });
 }
-if (W.tokens) add({ kind: 'stat', theme: 'lime', field: 'arcs', label: 'Which pushed', count: { value: W.tokens, f: compact }, unit: 'tokens through the model', body: R.tokens });
+if (W.tokens) {
+  add({
+    kind: 'stat', theme: 'lime', field: 'arcs', label: 'Which pushed', count: { value: W.tokens, f: compact }, unit: 'tokens through the model', body: R.tokens,
+    note: W.tools.some((t) => t.id === 'claude' && t.tokens > 0) ? 'Lower than /stats in Claude Code? /stats counts most replies twice. This is the real count.' : null,
+  });
+}
 if (W.cost) {
   add({
     kind: 'stat', theme: 'magenta', field: 'rings', label: 'At API prices, that is about', count: { value: W.cost.usd, f: (v) => '$' + fmt(v) }, body: R.cost,
