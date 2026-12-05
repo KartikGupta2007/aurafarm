@@ -351,7 +351,7 @@ const sound = (() => {
     o.stop(t + attack + decay + 0.05);
     return o;
   }
-  function hiss({ at = 0, peak = 0.1, attack = 0.002, decay = 0.05, freq = 3000, q = 1, to = 0, glide = 0.3, type = 'bandpass', verb = 0 } = {}) {
+  function hiss({ at = 0, peak = 0.1, attack = 0.002, decay = 0.05, freq = 3000, q = 1, to = 0, glide = 0.3, type = 'bandpass', verb = 0, pan = 0 } = {}) {
     const t = ctx.currentTime + at;
     const src = ctx.createBufferSource();
     src.buffer = noise;
@@ -361,7 +361,12 @@ const sound = (() => {
     f.Q.value = q;
     f.frequency.setValueAtTime(freq, t);
     if (to) f.frequency.exponentialRampToValueAtTime(to, t + glide);
-    src.connect(f).connect(amp(t, peak, attack, decay, verb));
+    const g = amp(t, peak, attack, decay, verb);
+    if (pan && ctx.createStereoPanner) {
+      const p = ctx.createStereoPanner();
+      p.pan.value = pan;
+      src.connect(f).connect(p).connect(g);
+    } else src.connect(f).connect(g);
     src.start(t);
     src.stop(t + attack + decay + 0.05);
     return src;
@@ -372,6 +377,34 @@ const sound = (() => {
       tone(freq * ratio, { at, peak: peak * level, decay: decay / ratio ** 0.5, verb: 0.5 });
     }
   }
+  // A warm synth pluck: two detuned saws through a filter that closes as the note dies.
+  function pluck(freq, at = 0, peak = 0.05) {
+    const t = ctx.currentTime + at;
+    const f = ctx.createBiquadFilter();
+    f.type = 'lowpass';
+    f.Q.value = 2;
+    f.frequency.setValueAtTime(3200, t);
+    f.frequency.exponentialRampToValueAtTime(480, t + 0.5);
+    f.connect(amp(t, peak, 0.006, 0.9, 0.45));
+    for (const detune of [-7, 7]) {
+      const o = ctx.createOscillator();
+      o.type = 'sawtooth';
+      o.frequency.value = freq;
+      o.detune.value = detune;
+      o.connect(f);
+      o.start(t);
+      o.stop(t + 1);
+    }
+  }
+  // Page changes walk a I–V–vi–IV progression in C, so scrolling through the story plays a tune.
+  // A melody note on top climbs the pentatonic scale page by page, building toward the verdict.
+  const CHORDS = [
+    [261.63, 329.63, 392.0], // C
+    [196.0, 246.94, 293.66], // G
+    [220.0, 261.63, 329.63], // Am
+    [174.61, 220.0, 261.63], // F
+  ];
+  const MELODY = [523.25, 587.33, 659.25, 784.0, 880.0, 1046.5, 1174.66, 1318.51, 1568.0, 1760.0];
   const fx = (play) => (...args) => (playing() ? play(...args) : undefined);
   addEventListener('visibilitychange', () => {
     if (!ctx) return;
@@ -417,7 +450,17 @@ const sound = (() => {
       bell(2637, 0.07, 0.08, 0.5);
     }),
     loss: fx(() => tone(260, { type: 'triangle', to: 120, glide: 0.4, peak: 0.16, decay: 0.45 })),
-    whoosh: fx((dir) => hiss({ peak: 0.07, attack: 0.12, decay: 0.3, freq: dir > 0 ? 350 : 1800, to: dir > 0 ? 1800 : 350, glide: 0.38, q: 1.4 })),
+    // Moving between pages: an airy whoosh that is never quite the same twice, under the next chord.
+    page: fx((index, dir) => {
+      const r = Math.random();
+      const low = 280 + r * 220;
+      const high = 1500 + r * 900;
+      hiss({ peak: 0.045 + r * 0.03, attack: 0.1 + r * 0.06, decay: 0.24 + r * 0.12, freq: dir > 0 ? low : high, to: dir > 0 ? high : low, glide: 0.36, q: 1 + r, pan: (Math.random() * 2 - 1) * 0.5 });
+      const chord = CHORDS[index % CHORDS.length];
+      (dir > 0 ? chord : [...chord].reverse()).forEach((f, k) => pluck(f, 0.03 + k * 0.045));
+      tone(chord[0] / 2, { peak: 0.1, attack: 0.02, decay: 0.7 });
+      pluck(MELODY[index % MELODY.length], 0.03 + 3 * 0.045 + 0.03, 0.035);
+    }),
     // Builds under the spinning card. Returns a stop, so leaving the page cuts it.
     riser: fx((seconds) => {
       const nodes = [
@@ -1122,7 +1165,7 @@ function go(i, replay = false) {
   to.el.inert = false;
   to.el.removeAttribute('aria-hidden');
   artShow(to);
-  if (from) sound.whoosh(dir);
+  if (from) sound.page(i, dir);
   cur = i;
   backBtn.hidden = i === 0;
   segs.forEach((b, j) => {

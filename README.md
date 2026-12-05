@@ -15,7 +15,7 @@ aurafarm reads the history your AI coding tools already keep on your machine. It
 - **An aura score.** Flexes add aura: your streak, your tokens, a 1,000-message session. Bad habits cost aura: typing "done" and walking away, crashing out at a model, waiting up for the 2am limit reset.
 - **A verdict.** The Tokenmaxxer, The 3AM Debugger, The Crashout Coder, The Vibe Delegator, The AI Situationship, and more.
 - **Receipts.** Messages, tokens, an estimated API cost, peak hour, longest streak, most-typed slash command, and a rage report.
-- **Sound.** Counters tick as they climb, ranks chime, points land with a coin or a thud, and the verdict lands with a hit. It is synthesised in your browser, with no audio files. Mute it with the button at the top right.
+- **Sound.** Every scroll plays the next chord of a tune that climbs toward your verdict. Counters tick as they climb, ranks chime, points land with a coin or a thud, and the verdict lands with a hit. It is synthesised in your browser, with no audio files. Mute it with the button at the top right.
 - **Share cards.** 1200×675 for X, 1200×1200 for LinkedIn and 1080×1920 for stories. **Post on X** and **Post on LinkedIn** copy the card to your clipboard, so you paste it straight into the post.
 
 | | |
