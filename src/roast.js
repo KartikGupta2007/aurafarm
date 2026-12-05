@@ -4,6 +4,14 @@
 const n = (x) => Math.round(x).toLocaleString('en-US');
 // tiers: [[min, text], ...] sorted from highest min down.
 const tier = (value, tiers) => tiers.find(([min]) => value >= min)[1];
+// Message-count ranks, highest first. The page counts up through them, so they are exported in the data.
+const RANKS = [
+  [50000, 'Final boss'],
+  [20000, 'Yapmaxxer'],
+  [5000, 'Locked in'],
+  [1000, 'Regular'],
+  [0, 'Tourist'],
+];
 
 function slashLine(command, times) {
   const lines = {
@@ -31,13 +39,8 @@ export function roast(w) {
   const [top, second] = w.tools;
   const topSlash = w.slash.top[0];
   return {
-    rank: tier(w.messages, [
-      [50000, 'Final boss'],
-      [20000, 'Yapmaxxer'],
-      [5000, 'Locked in'],
-      [1000, 'Regular'],
-      [0, 'Tourist'],
-    ]),
+    rank: tier(w.messages, RANKS),
+    ranks: RANKS,
     messages: tier(w.messages, [
       [20000, 'Spotify gave people an audio twin. Yours is a GPU cluster.'],
       [5000, 'Yapmaxxing. The context window filed a noise complaint.'],

@@ -6,7 +6,7 @@
 npx aurafarm
 ```
 
-aurafarm reads the history your AI coding tools already keep on your machine. It scores your year in aura points and opens a brutally honest, scroll-animated recap in your browser. At the end you get a share card for X, LinkedIn or your story.
+aurafarm reads the history your AI coding tools already keep on your machine. It scores your year in aura points and opens a brutally honest recap in your browser, one full-screen page at a time, like Wrapped. Scroll, swipe, tap or press space to move on. At the end you get a share card for X, LinkedIn or your story.
 
 ![The share card](assets/card-x.png)
 
@@ -15,11 +15,12 @@ aurafarm reads the history your AI coding tools already keep on your machine. It
 - **An aura score.** Flexes add aura: your streak, your tokens, a 1,000-message session. Bad habits cost aura: typing "done" and walking away, crashing out at a model, waiting up for the 2am limit reset.
 - **A verdict.** The Tokenmaxxer, The 3AM Debugger, The Crashout Coder, The Vibe Delegator, The AI Situationship, and more.
 - **Receipts.** Messages, tokens, an estimated API cost, peak hour, longest streak, most-typed slash command, and a rage report.
-- **Share cards.** 1200×675 for X, 1200×1200 for LinkedIn and 1080×1920 for stories. Download one or copy it straight into a post.
+- **Share cards.** 1200×675 for X, 1200×1200 for LinkedIn and 1080×1920 for stories. **Post on X** and **Post on LinkedIn** copy the card to your clipboard, so you paste it straight into the post.
 
 | | |
 |---|---|
 | ![Intro](assets/intro.png) | ![Aura audit](assets/aura.png) |
+| ![Your AI roster](assets/roster.png) | ![The verdict](assets/verdict.png) |
 
 ## Supported tools
 

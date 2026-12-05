@@ -37,5 +37,6 @@ export function aura(w) {
 
   const total = items.reduce((s, item) => s + item.points, 0);
   const [, tier, line] = TIERS.find(([min]) => total >= min);
-  return { total, tier, line, items };
+  // tiers go to the page too, so the score can climb through them on screen. JSON has no -Infinity: null means no floor.
+  return { total, tier, line, items, tiers: TIERS.map(([min, name]) => [Number.isFinite(min) ? min : null, name]) };
 }
