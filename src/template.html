@@ -10,7 +10,7 @@
 :root {
   --ground: #120B3A; --magenta: #FF2E93; --lime: #C8FF3D; --blue: #3527FF;
   --orange: #FF6B1A; --lilac: #CDB4FF; --butter: #FFF06A;
-  --display: "Futura", "Avenir Next Condensed", "Arial Black", Impact, system-ui, sans-serif;
+  --display: "Futura", "Bahnschrift", "Avenir Next Condensed", "Arial Black", Impact, system-ui, sans-serif;
   --body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --edge: clamp(16px, 4vw, 40px);
 }
@@ -115,7 +115,9 @@ button { cursor: pointer; }
 .nav[hidden] { display: none; }
 .hint { position: fixed; z-index: 10; left: 50%; bottom: max(36px, env(safe-area-inset-bottom)); translate: -50% 0; font-size: 14px; font-weight: 700; white-space: nowrap; pointer-events: none; opacity: 0; }
 
-@media (prefers-reduced-motion: reduce) { .grain { animation: none; } }
+.calm .grain { animation: none; }
+.motion { position: fixed; z-index: 10; top: 26px; right: var(--edge); border: 0; border-radius: 999px; padding: 6px 12px; background: rgba(255, 255, 255, .14); color: #fff; font-size: 13px; font-weight: 600; }
+.motion b { font-weight: 800; text-decoration: underline; }
 @media (max-width: 640px) { .page { padding: 70px 20px 100px; } .nav span { display: none; } .hint { bottom: 100px; } }
 </style>
 </head>
@@ -134,13 +136,14 @@ button { cursor: pointer; }
   <span class="disc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>
 </button>
 <p class="hint" id="hint">Scroll, swipe or press space</p>
+<button class="motion" id="motion" type="button" hidden>Animations are off in your system settings. <b>Turn them on</b></button>
 
 <script>
 const W = /*__WRAP__*/null;
 const R = W.roast;
 const A = W.aura;
 const C = { ink: '#120B3A', magenta: '#FF2E93', lime: '#C8FF3D', blue: '#3527FF', orange: '#FF6B1A', lilac: '#CDB4FF', butter: '#FFF06A', white: '#FFFFFF' };
-const DISPLAY = '"Futura", "Avenir Next Condensed", "Arial Black", Impact, sans-serif';
+const DISPLAY = '"Futura", "Bahnschrift", "Avenir Next Condensed", "Arial Black", Impact, sans-serif';
 const BODY = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
 const compact = (n) => Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(n);
@@ -151,7 +154,9 @@ const words = (text) => (text ? text.split(/\s+/).length : 0);
 const cmd = `npx ${W.pkg}`;
 const solo = W.tools.length === 1;
 const toolLabel = solo ? W.tools[0].name : 'AI coding';
-const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// With reduced motion on, nothing slides, spins or drifts: pages crossfade, text fades in place and
+// numbers still count. The viewer can switch full motion back on from the page.
+let calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const PASTE = /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘V' : 'Ctrl+V';
 
 const h = (tag, cls, text) => {
@@ -203,9 +208,9 @@ const easeCount = bezier(0.45, 0, 0.4, 1);
 // Everything a page schedules goes through its run, so leaving the page cancels all of it.
 function makeRun() {
   const run = { alive: true, anims: [], timers: [] };
-  const time = (ms) => (reduced ? 0 : ms);
   run.anim = (el, frames, opts) => {
-    const a = el.animate(frames, { fill: 'both', ...opts, duration: time(opts.duration), delay: time(opts.delay || 0) });
+    if (calm) frames = frames.map(({ transform, ...rest }) => rest);
+    const a = el.animate(frames, { fill: 'both', ...opts });
     run.anims.push(a);
     return a;
   };
@@ -213,13 +218,13 @@ function makeRun() {
   run.enter = (el, delay = 0, rise = 48) =>
     el && run.anim(el, [{ opacity: 0, transform: `translateY(${rise}px)` }, { opacity: 1, transform: 'none' }], { duration: ENTER, delay, easing: EASE.out });
   run.fade = (el, delay = 0) => el && run.anim(el, [{ opacity: 0 }, { opacity: 1 }], { duration: FADE, delay, easing: 'linear' });
-  run.wait = (ms) => new Promise((done) => run.timers.push(setTimeout(done, time(ms))));
+  run.wait = (ms) => new Promise((done) => run.timers.push(setTimeout(done, ms)));
   run.tween = (from, to, ms, onTick, delay = 0, ease = easeCount) =>
     new Promise((done) => {
-      const begin = performance.now() + time(delay);
+      const begin = performance.now() + delay;
       const step = (now) => {
         if (!run.alive) return done();
-        const p = reduced ? 1 : Math.min(1, Math.max(0, (now - begin) / ms));
+        const p = Math.min(1, Math.max(0, (now - begin) / ms));
         onTick(from + (to - from) * ease(p));
         if (p < 1) requestAnimationFrame(step);
         else done();
@@ -253,7 +258,7 @@ function makeRun() {
       i = (i + 1) % rows.length;
       run.timers.push(setTimeout(tick, 1100));
     };
-    run.timers.push(setTimeout(tick, time(delay)));
+    run.timers.push(setTimeout(tick, delay));
   };
   run.stop = () => {
     run.alive = false;
@@ -359,7 +364,7 @@ function drawArt(layer, t) {
 }
 let lastArt = 0;
 function artLoop(now) {
-  if (now - lastArt > 33) {
+  if (!calm && now - lastArt > 33) {
     lastArt = now;
     for (const layer of layers) if (layer.page) drawArt(layer, now / 1000);
   }
@@ -388,10 +393,10 @@ function artShow(page) {
       old.canvas.style.opacity = 0;
     }
   };
-  if (!old.page || reduced) retire();
+  if (!old.page) retire();
   else next.canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700, easing: 'linear' }).finished.then(retire, retire);
 }
-if (!reduced) requestAnimationFrame(artLoop);
+requestAnimationFrame(artLoop);
 
 // ---------- pages ----------
 const pages = [];
@@ -648,7 +653,7 @@ const PLAY = {
     run.anim(card, [{ background: '#0b0b0b' }, { background: C[page.theme] }], { duration: 1667, delay: 1400, easing: 'linear' });
     face.forEach((el, i) => run.enter(el, 3100 + i * STAGGER, 24));
     run.fade(body, 3600);
-    run.timers.push(setTimeout(() => run.bloom(page, 1.45), reduced ? 0 : 3100));
+    run.timers.push(setTimeout(() => run.bloom(page, 1.45), 3100));
   },
 
   share(page, run) {
@@ -903,15 +908,15 @@ function showNext(page) {
   const [label, disc] = nextBtn.children;
   nextBtn.hidden = false;
   chrome = [
-    label.animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: reduced ? 0 : 480, easing: EASE.out, fill: 'both' }),
-    disc.animate([{ opacity: 0, transform: 'scale(.75)' }, { opacity: 1, transform: 'none' }], { duration: reduced ? 0 : 480, delay: reduced ? 0 : 150, easing: EASE.out, fill: 'both' }),
+    label.animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 480, easing: EASE.out, fill: 'both' }),
+    disc.animate([{ opacity: 0, transform: 'scale(.75)' }, { opacity: 1, transform: 'none' }], { duration: 480, delay: 150, easing: EASE.out, fill: 'both' }),
   ];
   if (page === 0) chrome.push(hint.animate([{ opacity: 0 }, { opacity: 0.8 }], { duration: 600, fill: 'both' }));
 }
 
-function go(i) {
-  if (busy || i < 0 || i >= pages.length || i === cur) return;
-  const from = pages[cur];
+function go(i, replay = false) {
+  if (busy || i < 0 || i >= pages.length || (i === cur && !replay)) return;
+  const from = i === cur ? null : pages[cur];
   const to = pages[i];
   const dir = i > cur ? 1 : -1;
   busy = true;
@@ -931,7 +936,7 @@ function go(i) {
     b.getAnimations().forEach((a) => a.cancel());
     b.style.transform = j < i ? 'scaleX(1)' : 'scaleX(0)';
   });
-  segs[i].animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: reduced ? 1 : to.time, delay: reduced ? 0 : PUSH, easing: 'linear', fill: 'both' });
+  segs[i].animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: to.time, delay: PUSH, easing: 'linear', fill: 'both' });
 
   const landed = () => {
     if (from) {
@@ -942,18 +947,29 @@ function go(i) {
     to.el.classList.remove('pending');
     run = makeRun();
     PLAY[to.kind](to, run);
-    nextTimer = setTimeout(() => showNext(i), reduced ? 0 : to.time);
+    nextTimer = setTimeout(() => showNext(i), to.time);
     busy = false;
   };
-  if (from && !reduced) {
+  if (from) {
     const opts = { duration: PUSH, easing: EASE.push };
-    from.el.animate([{ transform: 'none' }, { transform: `translateY(${-dir * 100}%)` }], opts);
-    to.el.animate([{ transform: `translateY(${dir * 100}%)` }, { transform: 'none' }], opts).finished.then(landed);
+    const out = calm ? [{ opacity: 1 }, { opacity: 0 }] : [{ transform: 'none' }, { transform: `translateY(${-dir * 100}%)` }];
+    const enter = calm ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: `translateY(${dir * 100}%)` }, { transform: 'none' }];
+    from.el.animate(out, opts);
+    to.el.animate(enter, opts).finished.then(landed);
   } else landed();
 }
 const step = (d) => go(cur + d);
 
 nextBtn.onclick = () => step(1);
+const motionBtn = document.getElementById('motion');
+document.body.classList.toggle('calm', calm);
+motionBtn.hidden = !calm;
+motionBtn.onclick = () => {
+  calm = false;
+  document.body.classList.remove('calm');
+  motionBtn.hidden = true;
+  go(cur, true);
+};
 backBtn.onclick = () => step(-1);
 addEventListener('keydown', (e) => {
   if (e.target.closest?.('button, a') && (e.key === ' ' || e.key === 'Enter')) return;
