@@ -1,6 +1,6 @@
 {
   "name": "aurafarm",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "How much aura did you farm with AI this year? A brutally honest, Wrapped-style year in review for Claude Code, Codex, Gemini CLI and Antigravity. Runs 100% locally.",
   "type": "module",
   "bin": {
