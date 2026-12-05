@@ -186,7 +186,6 @@ export function computeWrap({ sources, year }) {
     lazy: { count: sum(Object.values(lazyCounts), (n) => n), top: ranked(lazyCounts, 1)[0]?.[0] ?? null },
     rage: { fixIt: countMatch(FIX_IT), swears: countMatch(SWEAR), caps: prompts.filter((p) => isCaps(p.text)).length },
     longestPrompt: Math.max(0, ...prompts.map((p) => p.text.length)),
-    statsThrough: sources.map((s) => s.activity.statsThrough).filter(Boolean).sort()[0] ?? null,
   };
   w.rage.total = w.rage.fixIt + w.rage.swears + w.rage.caps;
   const [, name, why] = ARCHETYPES.find(([test]) => test(w));

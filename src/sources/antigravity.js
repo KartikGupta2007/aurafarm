@@ -28,7 +28,6 @@ export default {
       usage: {},
       usageSince: null,
       longestSession: null,
-      statsThrough: null,
     };
   },
 };

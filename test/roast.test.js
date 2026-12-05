@@ -4,7 +4,7 @@ import { aura } from '../src/aura.js';
 import { roast } from '../src/roast.js';
 import { computeWrap } from '../src/stats.js';
 
-const empty = { prompts: [], daily: [], tokens: [], usage: {}, usageSince: null, longestSession: null, statsThrough: null };
+const empty = { prompts: [], daily: [], tokens: [], usage: {}, usageSince: null, longestSession: null };
 const wrapWith = (messages, extra = {}) =>
   computeWrap({
     year: 2026,

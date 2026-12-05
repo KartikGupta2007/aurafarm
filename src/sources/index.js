@@ -8,7 +8,6 @@
 //   usage:    { [model]: { inputTokens, outputTokens, cacheReadInputTokens, cacheCreationInputTokens } }
 //   usageSince: earliest date `usage` covers, or null
 //   longestSession: { messages, ms, ts } | null
-//   statsThrough: last date the tool's own totals cover, or null
 // }
 import antigravity from './antigravity.js';
 import claude from './claude.js';

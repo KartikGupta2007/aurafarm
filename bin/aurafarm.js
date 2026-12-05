@@ -59,7 +59,6 @@ console.log(`\n  ${paint('1;32', `${signed(a.total)} aura`)} ${paint('1', `(${a.
 console.log(`  ${paint('1', n(w.messages))} messages. ${paint('2', r.messages)}`);
 if (w.tokens) console.log(`  ${paint('1', Intl.NumberFormat('en', { notation: 'compact' }).format(w.tokens))} tokens. ${paint('2', r.tokens)}`);
 console.log(`  Verdict: ${paint('1;33', w.archetype.name)}. ${paint('2', w.archetype.why)}\n`);
-if (w.statsThrough) console.log(paint('2', `  Claude Code totals run through ${w.statsThrough}. Open /stats in Claude Code to refresh them.\n`));
 
 const template = readFileSync(new URL('../src/template.html', import.meta.url), 'utf8');
 // Escape "<" so no string from your history can ever close the <script> tag.

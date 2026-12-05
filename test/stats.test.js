@@ -5,7 +5,7 @@ import { apiCost, computeWrap, longestStreak, modelName } from '../src/stats.js'
 // Local-time timestamps, so hour and weekday checks pass in every time zone.
 const at = (y, m, d, hour = 12) => new Date(y, m - 1, d, hour).getTime();
 const prompt = (text, ts) => ({ text, ts });
-const empty = { prompts: [], daily: [], tokens: [], usage: {}, usageSince: null, longestSession: null, statsThrough: null };
+const empty = { prompts: [], daily: [], tokens: [], usage: {}, usageSince: null, longestSession: null };
 const source = (id, activity) => ({ id, name: id, activity: { ...empty, ...activity } });
 const wrap = (activity, year = 2026) => computeWrap({ sources: [source('claude', activity)], year });
 
@@ -24,7 +24,6 @@ const claude = {
   usage: { 'claude-opus-5-5': { inputTokens: 1e6, outputTokens: 1e6, cacheReadInputTokens: 0, cacheCreationInputTokens: 0 } },
   usageSince: '2025-06-01T10:00:00.000Z',
   longestSession: { ts: '2026-03-02T10:00:00.000Z', ms: 7_200_000, messages: 300 },
-  statsThrough: '2026-12-01',
 };
 
 test('only counts the requested year', () => {
