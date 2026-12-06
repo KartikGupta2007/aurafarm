@@ -1,7 +1,7 @@
 {
   "name": "aurafarm",
-  "version": "0.2.4",
-  "description": "Spotify Wrapped for Claude Code, Codex, Gemini CLI and Antigravity. See your year with AI coding tools: messages, real token counts, API cost, streaks, an aura score and a brutally honest roast. Runs 100% locally.",
+  "version": "0.2.5",
+  "description": "Claude Code Wrapped 2026: a Spotify Wrapped for Claude Code, Codex, Gemini CLI and Antigravity. Real token counts, API cost, streaks, an aura score and a brutally honest roast. Runs 100% locally.",
   "type": "module",
   "bin": {
     "aurafarm": "bin/aurafarm.js"
@@ -28,6 +28,10 @@
     "wrapped",
     "spotify-wrapped",
     "claude-code-wrapped",
+    "claude-wrapped",
+    "codex-wrapped",
+    "gemini-wrapped",
+    "claude-code-stats",
     "year-in-review",
     "usage",
     "token-usage",

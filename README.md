@@ -1,6 +1,6 @@
-# aurafarm
+# aurafarm: Claude Code Wrapped 2026
 
-**How much aura did you farm with AI this year?** Spotify Wrapped for Claude Code, Codex, Gemini CLI and Antigravity.
+**How much aura did you farm with AI this year?** Your Claude Code Wrapped for 2026, plus Codex, Gemini CLI and Antigravity: a Spotify Wrapped for AI coding tools.
 
 ```sh
 npx aurafarm
