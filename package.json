@@ -1,7 +1,7 @@
 {
   "name": "aurafarm",
-  "version": "0.2.3",
-  "description": "How much aura did you farm with AI this year? A brutally honest, Wrapped-style year in review for Claude Code, Codex, Gemini CLI and Antigravity. Runs 100% locally.",
+  "version": "0.2.4",
+  "description": "Spotify Wrapped for Claude Code, Codex, Gemini CLI and Antigravity. See your year with AI coding tools: messages, real token counts, API cost, streaks, an aura score and a brutally honest roast. Runs 100% locally.",
   "type": "module",
   "bin": {
     "aurafarm": "bin/aurafarm.js"
@@ -11,21 +11,32 @@
     "src"
   ],
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "demo": "node scripts/demo.js"
   },
   "engines": {
     "node": ">=20"
   },
   "keywords": [
     "claude-code",
+    "claude",
+    "anthropic",
     "codex",
+    "openai-codex",
     "gemini-cli",
     "antigravity",
-    "aura",
     "wrapped",
+    "spotify-wrapped",
+    "claude-code-wrapped",
     "year-in-review",
+    "usage",
+    "token-usage",
+    "stats",
+    "ai-coding",
+    "aura",
     "roast",
-    "cli"
+    "cli",
+    "npx"
   ],
   "author": "Kartik Gupta",
   "license": "MIT",
@@ -33,7 +44,7 @@
     "type": "git",
     "url": "git+https://github.com/KartikGupta2007/aurafarm.git"
   },
-  "homepage": "https://github.com/KartikGupta2007/aurafarm#readme",
+  "homepage": "https://kartikgupta2007.github.io/aurafarm/",
   "bugs": {
     "url": "https://github.com/KartikGupta2007/aurafarm/issues"
   }

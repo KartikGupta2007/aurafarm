@@ -107,6 +107,7 @@ button { cursor: pointer; }
 .segs i { flex: 1; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .28); overflow: hidden; }
 .segs b { display: block; height: 100%; background: #fff; transform-origin: left; transform: scaleX(0); }
 .brand { position: fixed; z-index: 10; top: 28px; left: var(--edge); font-weight: 800; font-size: 14px; letter-spacing: .01em; }
+.brand code { font: inherit; margin-left: 6px; padding: 3px 9px; border-radius: 999px; background: rgba(255, 255, 255, .16); }
 .nav { position: fixed; z-index: 10; bottom: max(22px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 12px; border: 0; background: none; color: #fff; }
 .nav.next { right: var(--edge); }
 .nav.back { left: var(--edge); }
@@ -175,6 +176,8 @@ const h = (tag, cls, text) => {
   if (text != null) e.textContent = text;
   return e;
 };
+// The hosted demo runs on made-up numbers, so it says so and points to the real thing.
+if (W.demo) document.querySelector('.brand').append(' demo. Yours:', h('code', '', cmd));
 // "Your **2026** in AI": the starred parts are the data, set heavy.
 const rich = (cls, text) => {
   const p = h('p', cls);
@@ -1099,8 +1102,16 @@ function buildShare(col, parts) {
     again.rel = 'noopener';
     status.replaceChildren(copied ? `Card copied. Press ${PASTE} in the ${site} post to attach it. ` : `Your browser blocked the copy. Download the card and attach it. `, again);
   };
-  action('Post on X', 'cta main', () => post('x', 'X', `https://x.com/intent/post?text=${encodeURIComponent(shareText('x'))}`));
-  action('Post on LinkedIn', 'cta', () => post('linkedin', 'LinkedIn', `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(shareText('linkedin'))}`));
+  if (W.demo) {
+    // Demo numbers are not anyone's, so the demo offers the command instead of a post.
+    action(`Copy ${cmd}`, 'cta main', async () => {
+      const copied = await navigator.clipboard?.writeText(cmd).then(() => true, () => false);
+      status.textContent = copied ? 'Copied. Paste it in your terminal to see your own year.' : `Run ${cmd} in your terminal to see your own year.`;
+    });
+  } else {
+    action('Post on X', 'cta main', () => post('x', 'X', `https://x.com/intent/post?text=${encodeURIComponent(shareText('x'))}`));
+    action('Post on LinkedIn', 'cta', () => post('linkedin', 'LinkedIn', `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(shareText('linkedin'))}`));
+  }
   action('Download image', 'pill', async () => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(await cards[format].blob);

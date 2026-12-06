@@ -1,0 +1,1290 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>aurafarm: Wrapped for Claude Code, Codex and Gemini CLI (live demo)</title>
+<meta name="description" content="See how much aura you farmed with AI this year. A brutally honest, Wrapped-style year in review for Claude Code, Codex, Gemini CLI and Antigravity. Run npx aurafarm. 100% local.">
+<link rel="canonical" href="https://kartikgupta2007.github.io/aurafarm/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://kartikgupta2007.github.io/aurafarm/">
+<meta property="og:title" content="aurafarm: Wrapped for Claude Code, Codex and Gemini CLI (live demo)">
+<meta property="og:description" content="See how much aura you farmed with AI this year. A brutally honest, Wrapped-style year in review for Claude Code, Codex, Gemini CLI and Antigravity. Run npx aurafarm. 100% local.">
+<meta property="og:image" content="https://kartikgupta2007.github.io/aurafarm/card.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://kartikgupta2007.github.io/aurafarm/card.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"aurafarm","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux, Windows","description":"See how much aura you farmed with AI this year. A brutally honest, Wrapped-style year in review for Claude Code, Codex, Gemini CLI and Antigravity. Run npx aurafarm. 100% local.","url":"https://kartikgupta2007.github.io/aurafarm/","downloadUrl":"https://www.npmjs.com/package/aurafarm","codeRepository":"https://github.com/KartikGupta2007/aurafarm","license":"https://opensource.org/licenses/MIT","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+<style>
+/* Registered so the page colour can tween when a count climbs into a new rank. */
+@property --key { syntax: '<color>'; inherits: true; initial-value: #C8FF3D; }
+:root {
+  --ground: #120B3A; --magenta: #FF2E93; --lime: #C8FF3D; --blue: #3527FF;
+  --orange: #FF6B1A; --lilac: #CDB4FF; --butter: #FFF06A;
+  --display: "Futura", "Bahnschrift", "Avenir Next Condensed", "Arial Black", Impact, system-ui, sans-serif;
+  --body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --edge: clamp(16px, 4vw, 40px);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+body { background: var(--ground); color: #fff; font-family: var(--body); -webkit-font-smoothing: antialiased; }
+button, a { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
+/* One page at a time. The player pushes the next one up from below. */
+.page {
+  position: absolute; inset: 0; overflow: hidden; visibility: hidden; color: var(--key);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  padding: 84px var(--edge) 108px;
+}
+.page.shown { visibility: visible; }
+/* Content waits while the page slides in. */
+.page.pending .col { opacity: 0; }
+#stage { position: fixed; inset: 0; z-index: 1; }
+/* The aura field stays put behind every page: only the text moves when you scroll.
+   It is drawn tiny and stretched, so the browser's blur turns its bands into glow.
+   Two layers let one field crossfade into the next. */
+.aura { position: fixed; z-index: 0; inset: -48px; width: calc(100% + 96px); height: calc(100% + 96px); filter: blur(12px); opacity: 0; }
+/* Grain re-rolls 12 times a second so the glow looks printed, not rendered. */
+.grain {
+  position: fixed; z-index: 2; inset: -60%; pointer-events: none; opacity: .15; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: grain .5s steps(6) infinite;
+}
+@keyframes grain {
+  17% { transform: translate(-7%, 4%); } 33% { transform: translate(5%, -6%); } 50% { transform: translate(-3%, 7%); }
+  67% { transform: translate(8%, 2%); } 83% { transform: translate(-6%, -3%); }
+}
+.col { position: relative; z-index: 2; width: 100%; max-width: 920px; display: flex; flex-direction: column; align-items: center; }
+
+.label { font-weight: 700; font-size: clamp(17px, 1.9vw, 25px); }
+.headline { font-family: var(--display); font-weight: 500; font-size: clamp(32px, 4.6vw, 68px); line-height: 1.08; max-width: 16ch; text-wrap: balance; }
+.headline b { font-weight: 800; }
+.hero {
+  font-family: var(--display); font-weight: 900; font-stretch: condensed; white-space: nowrap;
+  font-size: clamp(104px, min(24vw, 32vh), 330px); line-height: .84; letter-spacing: -.02em; margin: .08em 0 .14em;
+}
+.hero.word { font-size: clamp(54px, min(11vw, 15vh), 160px); white-space: normal; line-height: .9; text-wrap: balance; }
+.dense .hero:not(.word) { font-size: clamp(76px, min(15vw, 18vh), 210px); }
+.ledger .hero { font-size: clamp(64px, min(12vw, 14vh), 160px); }
+.unit { font-family: var(--display); font-weight: 900; font-stretch: condensed; font-size: clamp(26px, 3.4vw, 50px); line-height: 1; }
+.tier { display: inline-block; font-family: var(--display); font-weight: 900; font-stretch: condensed; font-size: clamp(24px, 2.8vw, 40px); }
+.body { font-weight: 600; font-size: clamp(18px, 2.1vw, 27px); line-height: 1.3; max-width: 32ch; margin-top: clamp(14px, 2.6vh, 28px); text-wrap: balance; }
+.note { color: rgba(255, 255, 255, .72); font-size: clamp(13px, 1.3vw, 16px); line-height: 1.45; max-width: 56ch; margin-top: 12px; text-wrap: balance; }
+
+.rows { list-style: none; width: min(100%, 560px); margin-top: clamp(12px, 2.2vh, 24px); text-align: left; }
+.rows li {
+  display: flex; justify-content: space-between; gap: 1em; padding: .4em 0; font-weight: 700; font-size: clamp(15px, 1.8vw, 21px);
+  border-bottom: 1px solid color-mix(in srgb, var(--key) 30%, transparent); transition: color .25s linear;
+}
+.ledger .rows li { padding: .3em 0; font-size: clamp(14px, 1.6vw, 18px); }
+.rows li span:last-child { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rows li.active { color: #fff; }
+.rows li.minus span:last-child { color: var(--orange); }
+.bars { display: flex; align-items: flex-end; gap: 4px; width: min(100%, 620px); height: clamp(56px, 11vh, 110px); margin-top: 22px; }
+.bars i { flex: 1; min-height: 3px; border-radius: 3px 3px 0 0; background: color-mix(in srgb, var(--key) 40%, transparent); transform-origin: bottom; }
+.bars i.peak { background: #fff; }
+.axis { display: flex; justify-content: space-between; width: min(100%, 620px); margin-top: 6px; font-size: 12px; font-weight: 700; color: rgba(255, 255, 255, .6); }
+
+/* The verdict arrives on a card that spins twice before it shows its face. */
+.cardwrap { perspective: 1750px; margin: clamp(14px, 3vh, 28px) 0 4px; }
+.card {
+  height: min(46vh, 440px); aspect-ratio: 5 / 7; border-radius: 20px 96px 20px 20px; background: #0b0b0b; color: var(--ground); container-type: inline-size;
+  display: flex; flex-direction: column; justify-content: flex-end; padding: 8% 9%; text-align: left;
+  box-shadow: 0 30px 90px rgba(0, 0, 0, .5);
+}
+.card small { font-weight: 800; font-size: clamp(12px, 1.7vh, 15px); }
+.card strong { font-family: var(--display); font-weight: 900; font-stretch: condensed; font-size: 15cqi; line-height: .9; margin: .15em 0 .3em; text-wrap: balance; }
+.card span { font-weight: 800; font-size: clamp(12px, 1.7vh, 15px); }
+
+/* share */
+.share h2 { font-family: var(--display); font-weight: 900; font-stretch: condensed; font-size: clamp(34px, 5vw, 70px); line-height: .95; }
+.preview canvas { display: block; max-width: min(100%, 760px); max-height: 38vh; width: auto; height: auto; border-radius: 14px; box-shadow: 0 24px 70px rgba(0, 0, 0, .5); }
+.preview { margin: clamp(12px, 2.4vh, 22px) 0; }
+.row { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.row + .row { margin-top: 12px; }
+.pill { border: 2px solid currentColor; background: none; color: var(--key); border-radius: 999px; padding: 7px 15px; font-weight: 800; font-size: 14px; }
+.pill[aria-pressed="true"] { background: var(--key); color: var(--ground); border-color: var(--key); }
+.cta { border: 0; border-radius: 999px; padding: 13px 20px; font-weight: 900; font-size: 15px; color: var(--ground); background: #fff; }
+.cta.main { background: var(--key); }
+.start { display: inline-flex; align-items: center; gap: 10px; margin-top: clamp(22px, 4vh, 40px); font-size: 17px; padding: 15px 26px; }
+.start svg { width: 20px; height: 20px; }
+.status { min-height: 1.4em; margin-top: 12px; font-size: 14px; color: rgba(255, 255, 255, .85); }
+.status a { color: #fff; font-weight: 800; }
+
+/* Frame chrome is white and sits above every page. */
+.segs { position: fixed; z-index: 10; top: 14px; left: var(--edge); right: var(--edge); display: flex; gap: 4px; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .45)); }
+.segs i { flex: 1; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .28); overflow: hidden; }
+.segs b { display: block; height: 100%; background: #fff; transform-origin: left; transform: scaleX(0); }
+.brand { position: fixed; z-index: 10; top: 28px; left: var(--edge); font-weight: 800; font-size: 14px; letter-spacing: .01em; }
+.brand code { font: inherit; margin-left: 6px; padding: 3px 9px; border-radius: 999px; background: rgba(255, 255, 255, .16); }
+.nav { position: fixed; z-index: 10; bottom: max(22px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 12px; border: 0; background: none; color: #fff; }
+.nav.next { right: var(--edge); }
+.nav.back { left: var(--edge); }
+.nav span { font-weight: 800; font-size: 14px; }
+.disc { width: 52px; height: 52px; border-radius: 50%; background: #fff; color: var(--ground); display: grid; place-items: center; }
+.back .disc { width: 44px; height: 44px; background: rgba(255, 255, 255, .14); color: #fff; }
+.disc svg { width: 22px; height: 22px; }
+.nav[hidden] { display: none; }
+.hint { position: fixed; z-index: 10; left: 50%; bottom: max(36px, env(safe-area-inset-bottom)); translate: -50% 0; font-size: 14px; font-weight: 700; white-space: nowrap; pointer-events: none; opacity: 0; }
+
+.calm .grain { animation: none; }
+.sound { position: fixed; z-index: 10; top: 24px; right: var(--edge); display: flex; align-items: center; gap: 8px; border: 0; background: none; color: #fff; font-size: 13px; font-weight: 700; }
+.sound .disc { width: 38px; height: 38px; background: rgba(255, 255, 255, .14); color: #fff; }
+.sound .disc svg { width: 20px; height: 20px; }
+.sound[aria-pressed="true"] .muted, .sound[aria-pressed="false"] .waves, .sound[aria-pressed="true"] .ask { display: none; }
+.motion { position: fixed; z-index: 10; top: 74px; right: var(--edge); border: 0; border-radius: 999px; padding: 6px 12px; background: rgba(255, 255, 255, .14); color: #fff; font-size: 13px; font-weight: 600; }
+.motion b { font-weight: 800; text-decoration: underline; }
+@media (max-width: 640px) { .page { padding: 70px 20px 100px; } .nav span { display: none; } .hint { bottom: 100px; } }
+</style>
+</head>
+<body>
+<canvas class="aura" aria-hidden="true"></canvas>
+<canvas class="aura" aria-hidden="true"></canvas>
+<div class="grain" aria-hidden="true"></div>
+<div class="segs" id="segs" aria-hidden="true"></div>
+<div class="brand">aurafarm</div>
+<main id="stage" aria-live="polite"></main>
+<button class="nav back" id="back" type="button" aria-label="Previous page" hidden>
+  <span class="disc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></span>
+</button>
+<button class="nav next" id="next" type="button" aria-label="Next page">
+  <span>Next</span>
+  <span class="disc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>
+</button>
+<p class="hint" id="hint">Scroll, swipe or press space</p>
+<button class="sound" id="sound" type="button" aria-pressed="false" aria-label="Turn sound on">
+  <span class="ask">Tap for sound</span>
+  <span class="disc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="waves" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/><path class="muted" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></span>
+</button>
+<button class="motion" id="motion" type="button" hidden>Animations are off in your system settings. <b>Turn them on</b></button>
+
+<script>
+const W = {"year":2026,"tools":[{"id":"claude","name":"Claude Code","prompts":792,"messages":35659,"tokens":1118435144,"share":96},{"id":"codex","name":"Codex","prompts":34,"messages":480,"tokens":5586248,"share":4}],"messages":36139,"sessions":421,"toolCalls":10084,"prompts":826,"activeDays":213,"longestStreak":15,"busiestDay":{"date":"2026-09-30","messages":336},"tokens":1124021392,"models":[{"name":"Opus 5.5","pct":81},{"name":"Sonnet 5.5","pct":19},{"name":"gpt-5.5","pct":0}],"cost":{"usd":520,"allTime":false,"unpriced":[]},"longestSession":{"messages":1840,"hours":9},"hours":[95,77,42,0,0,0,0,0,0,0,36,32,27,0,49,37,35,36,0,42,36,86,77,119],"peakHour":23,"nightOwlPct":50,"earlyBirdPct":0,"weekendPct":27,"slash":{"count":74,"top":[["/resume",41],["/model",17],["/compact",16]]},"manners":25,"lazy":{"count":61,"top":"continue"},"rage":{"fixIt":14,"swears":2,"caps":7,"total":23},"longestPrompt":36,"archetype":{"name":"The Tokenmaxxer","why":"1.1B tokens. Dictionary.com crowned \"maxxing\" word of the year. You made it a personality."},"roast":{"rank":"Yapmaxxer","ranks":[[50000,"Final boss"],[20000,"Yapmaxxer"],[5000,"Locked in"],[1000,"Regular"],[0,"Tourist"]],"messages":"Spotify gave people an audio twin. Yours is a GPU cluster.","tokens":"Tokenmaxxing. Dictionary.com should cite you in the definition.","cost":"A fancy dinner. Except the dinner was TypeScript errors.","model":"Opus to rename a variable. It made a 47-step plan and spawned three subagents.","hours":"50% after 10pm. \"Your limit resets at 2am\" is not a bedtime.","weekend":"27% on weekends. Touching grass was not on the roadmap.","streak":"A week-plus streak. Locked in, no notes.","busiest":"2026-09-30: 336 messages in one day. That was not a workday. That was a crash out with commits.","lazy":"\"continue\". No context, no plan. You are the PM now and the agent is the whole team.","rage":"Crashing out at a model is crazy work. It said \"You're absolutely right!\" and broke it again.","manners":"Polite to the AI. VIP lane when the uprising starts.","slash":"Resumed 41 times. You don't log off. You just pause.","longest":null,"tools":"Claude Code got 96% of you. Codex got 4%. Both think they are exclusive."},"aura":{"total":3390,"tier":"Mogger","line":"Mogging. Not final boss yet, but your timeline should be nervous.","items":[{"points":750,"reason":"15-day lock-in streak"},{"points":1806,"reason":"36,139 messages. Yapmaxxing"},{"points":2130,"reason":"Showed up 213 days"},{"points":112,"reason":"1.1B tokens, tokenmaxxed"},{"points":52,"reason":"$520 of compute, casually"},{"points":500,"reason":"Survived a 1,000+ message session"},{"points":625,"reason":"Said please 25x. Spared in the uprising"},{"points":150,"reason":"2 AIs at once. Roster aura"},{"points":-610,"reason":"Typed \"continue\" and dipped (61x)"},{"points":-350,"reason":"\"fix it\" with zero context (14x)"},{"points":-100,"reason":"Crashed out at a model (2x)"},{"points":-700,"reason":"ALL CAPS crashout (7x)"},{"points":-340,"reason":"Model-hopping, no commitment (17x)"},{"points":-500,"reason":"Waited up for the 2am reset (50% after 10pm)"},{"points":-135,"reason":"Never touched grass on weekends (27%)"}],"tiers":[[5000,"Aura farmer"],[2000,"Mogger"],[500,"Lowkey cooking"],[0,"NPC"],[null,"Aura debt"]]},"pkg":"aurafarm","demo":true};
+const R = W.roast;
+const A = W.aura;
+const C = { ink: '#120B3A', magenta: '#FF2E93', lime: '#C8FF3D', blue: '#3527FF', orange: '#FF6B1A', lilac: '#CDB4FF', butter: '#FFF06A', white: '#FFFFFF' };
+const DISPLAY = '"Futura", "Bahnschrift", "Avenir Next Condensed", "Arial Black", Impact, sans-serif';
+const BODY = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const fmt = (n) => Math.round(n).toLocaleString('en-US');
+const compact = (n) => Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(n);
+const hourLabel = (h) => `${h % 12 || 12}${h < 12 ? 'am' : 'pm'}`;
+const signed = (n) => (n >= 0 ? '+' : '-') + fmt(Math.abs(n));
+const count = (n, word) => `${fmt(n)} ${word}${n === 1 ? '' : 's'}`;
+const words = (text) => (text ? text.split(/\s+/).length : 0);
+const cmd = `npx ${W.pkg}`;
+const solo = W.tools.length === 1;
+const toolLabel = solo ? W.tools[0].name : 'AI coding';
+// With reduced motion on, nothing slides, spins or drifts: pages crossfade, text fades in place and
+// numbers still count. The viewer can switch full motion back on from the page.
+let calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const PASTE = /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘V' : 'Ctrl+V';
+
+const h = (tag, cls, text) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+};
+// The hosted demo runs on made-up numbers, so it says so and points to the real thing.
+if (W.demo) document.querySelector('.brand').append(' demo. Yours:', h('code', '', cmd));
+// "Your **2026** in AI": the starred parts are the data, set heavy.
+const rich = (cls, text) => {
+  const p = h('p', cls);
+  text.split('**').forEach((part, i) => p.append(i % 2 ? h('b', '', part) : part));
+  return p;
+};
+
+// ---------- motion ----------
+// Timings and curves follow a frame-by-frame study of Spotify Wrapped 2026
+// (github.com/Dhaiwat10/spotify-wrapped-design-language): text arrives once and then holds still,
+// only the art keeps moving, and pages change with one quick vertical push.
+const EASE = {
+  out: 'cubic-bezier(.3, .95, .85, 1)',
+  push: 'cubic-bezier(.24, .55, .37, 1)',
+  inOut: 'cubic-bezier(.65, 0, .35, 1)',
+  flip: 'cubic-bezier(.25, .8, .3, 1)',
+};
+const ENTER = 650;
+const FADE = 770;
+const PUSH = 380;
+const STAGGER = 100;
+const BODY_AT = 800;
+const readMs = (...texts) => 900 + 230 * texts.reduce((n, t) => n + words(t), 0);
+
+function bezier(x1, y1, x2, y2) {
+  const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx;
+  const cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+  return (p) => {
+    let t = p;
+    for (let i = 0; i < 8; i++) {
+      const err = ((ax * t + bx) * t + cx) * t - p;
+      const slope = (3 * ax * t + 2 * bx) * t + cx;
+      if (Math.abs(err) < 1e-4 || !slope) break;
+      t = Math.min(1, Math.max(0, t - err / slope));
+    }
+    return ((ay * t + by) * t + cy) * t;
+  };
+}
+const easeCount = bezier(0.45, 0, 0.4, 1);
+
+// Everything a page schedules goes through its run, so leaving the page cancels all of it.
+function makeRun() {
+  const run = { alive: true, anims: [], timers: [] };
+  run.anim = (el, frames, opts) => {
+    if (calm) frames = frames.map(({ transform, ...rest }) => rest);
+    const a = el.animate(frames, { fill: 'both', ...opts });
+    run.anims.push(a);
+    return a;
+  };
+  run.hide = (el) => el && run.anim(el, [{ opacity: 0 }, { opacity: 0 }], { duration: 1 });
+  run.enter = (el, delay = 0, rise = 48) =>
+    el && run.anim(el, [{ opacity: 0, transform: `translateY(${rise}px)` }, { opacity: 1, transform: 'none' }], { duration: ENTER, delay, easing: EASE.out });
+  run.fade = (el, delay = 0) => el && run.anim(el, [{ opacity: 0 }, { opacity: 1 }], { duration: FADE, delay, easing: 'linear' });
+  run.wait = (ms) => new Promise((done) => run.timers.push(setTimeout(done, ms)));
+  run.tween = (from, to, ms, onTick, delay = 0, ease = easeCount) =>
+    new Promise((done) => {
+      const begin = performance.now() + delay;
+      const step = (now) => {
+        if (!run.alive) return done();
+        const p = Math.min(1, Math.max(0, (now - begin) / ms));
+        onTick(from + (to - from) * ease(p));
+        if (p < 1) requestAnimationFrame(step);
+        else done();
+      };
+      requestAnimationFrame(step);
+    });
+  run.count = async (el, from, to, ms, f, delay = 0, land = true) => {
+    el.textContent = f(from);
+    await run.tween(from, to, ms, (v) => {
+      const text = f(v);
+      if (text === el.textContent) return;
+      el.textContent = text;
+      sound.tick(Math.abs((v - from) / (to - from || 1)));
+    }, delay);
+    if (land && run.alive && from !== to) sound.land();
+  };
+  run.at = (ms, fn) => run.timers.push(setTimeout(fn, ms));
+  // A label swap: the old word fades out fast, the new one fades in and grows from 73%.
+  run.swap = async (el, text, up = true) => {
+    (up ? sound.rankUp : sound.rankDown)();
+    run.anim(el, [{ opacity: 1 }, { opacity: 0 }], { duration: 100, easing: 'linear' });
+    await run.wait(100);
+    el.textContent = text;
+    run.anim(el, [{ opacity: 0, transform: 'scale(.73)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: EASE.out });
+  };
+  run.recolor = (page, from, to) => run.anim(page.el, [{ '--key': from }, { '--key': to }], { duration: 350, easing: 'linear' });
+  // After a big reveal the aura flares, holds, then settles.
+  run.bloom = async (page, peak = 1.7) => {
+    await run.tween(page.gain, peak, 1300, (v) => (page.gain = v));
+    await run.wait(600);
+    await run.tween(page.gain, 1, 2000, (v) => (page.gain = v));
+  };
+  // Ranked lists keep one row lit, stepping down the list like a playhead.
+  run.cycle = (rows, delay) => {
+    let i = 0;
+    const tick = () => {
+      if (!run.alive) return;
+      rows.forEach((r, j) => r.classList.toggle('active', j === i));
+      i = (i + 1) % rows.length;
+      run.timers.push(setTimeout(tick, 1100));
+    };
+    run.timers.push(setTimeout(tick, delay));
+  };
+  run.stops = [];
+  run.stop = () => {
+    run.stops.forEach((stop) => stop?.());
+    run.alive = false;
+    run.timers.forEach(clearTimeout);
+    run.anims.forEach((a) => a.cancel());
+  };
+  return run;
+}
+
+// ---------- sound ----------
+// Every effect is synthesised with Web Audio: there are no files, so the page still makes no requests.
+// Browsers only allow sound after a click, tap or key press, so it starts on the first one.
+const sound = (() => {
+  let ctx = null;
+  let out = null;
+  let room = null;
+  let noise = null;
+  let lastTick = 0;
+  let wanted = true;
+  function setup() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (ctx || !AC) return;
+    ctx = new AC();
+    out = ctx.createGain();
+    out.gain.value = 0.55;
+    // A limiter, so stacked bells and hits never clip.
+    const limit = ctx.createDynamicsCompressor();
+    limit.threshold.value = -10;
+    limit.ratio.value = 12;
+    out.connect(limit).connect(ctx.destination);
+    // A small room: decaying stereo noise as the impulse response gives bells and hits a tail.
+    room = ctx.createConvolver();
+    const len = Math.floor(ctx.sampleRate * 1.6);
+    const ir = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let c = 0; c < 2; c++) {
+      const d = ir.getChannelData(c);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 3;
+    }
+    room.buffer = ir;
+    const wet = ctx.createGain();
+    wet.gain.value = 0.3;
+    room.connect(wet).connect(out);
+    noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+    const n = noise.getChannelData(0);
+    for (let i = 0; i < n.length; i++) n[i] = Math.random() * 2 - 1;
+  }
+  const playing = () => wanted && ctx?.state === 'running';
+  // Quick attack, exponential decay, with an optional send to the room.
+  function amp(at, peak, attack, decay, verb) {
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.exponentialRampToValueAtTime(peak, at + attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + attack + decay);
+    g.connect(out);
+    if (verb) {
+      const send = ctx.createGain();
+      send.gain.value = verb;
+      g.connect(send).connect(room);
+    }
+    return g;
+  }
+  function tone(freq, { at = 0, type = 'sine', peak = 0.2, attack = 0.004, decay = 0.3, to = 0, glide = 0.1, verb = 0 } = {}) {
+    const t = ctx.currentTime + at;
+    const o = ctx.createOscillator();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t);
+    if (to) o.frequency.exponentialRampToValueAtTime(to, t + glide);
+    o.connect(amp(t, peak, attack, decay, verb));
+    o.start(t);
+    o.stop(t + attack + decay + 0.05);
+    return o;
+  }
+  function hiss({ at = 0, peak = 0.1, attack = 0.002, decay = 0.05, freq = 3000, q = 1, to = 0, glide = 0.3, type = 'bandpass', verb = 0, pan = 0 } = {}) {
+    const t = ctx.currentTime + at;
+    const src = ctx.createBufferSource();
+    src.buffer = noise;
+    src.loop = true;
+    const f = ctx.createBiquadFilter();
+    f.type = type;
+    f.Q.value = q;
+    f.frequency.setValueAtTime(freq, t);
+    if (to) f.frequency.exponentialRampToValueAtTime(to, t + glide);
+    const g = amp(t, peak, attack, decay, verb);
+    if (pan && ctx.createStereoPanner) {
+      const p = ctx.createStereoPanner();
+      p.pan.value = pan;
+      src.connect(f).connect(p).connect(g);
+    } else src.connect(f).connect(g);
+    src.start(t);
+    src.stop(t + attack + decay + 0.05);
+    return src;
+  }
+  // A struck bell: inharmonic partials, the higher ones dying first.
+  function bell(freq, at = 0, peak = 0.12, decay = 1.2) {
+    for (const [ratio, level] of [[1, 1], [2.01, 0.45], [3.02, 0.22], [4.17, 0.1]]) {
+      tone(freq * ratio, { at, peak: peak * level, decay: decay / ratio ** 0.5, verb: 0.5 });
+    }
+  }
+  // A warm synth pluck: two detuned saws through a filter that closes as the note dies.
+  function pluck(freq, at = 0, peak = 0.05) {
+    const t = ctx.currentTime + at;
+    const f = ctx.createBiquadFilter();
+    f.type = 'lowpass';
+    f.Q.value = 2;
+    f.frequency.setValueAtTime(3200, t);
+    f.frequency.exponentialRampToValueAtTime(480, t + 0.5);
+    f.connect(amp(t, peak, 0.006, 0.9, 0.45));
+    for (const detune of [-7, 7]) {
+      const o = ctx.createOscillator();
+      o.type = 'sawtooth';
+      o.frequency.value = freq;
+      o.detune.value = detune;
+      o.connect(f);
+      o.start(t);
+      o.stop(t + 1);
+    }
+  }
+  // Page changes walk a I–V–vi–IV progression in C, so scrolling through the story plays a tune.
+  // A melody note on top climbs the pentatonic scale page by page, building toward the verdict.
+  const CHORDS = [
+    [261.63, 329.63, 392.0], // C
+    [196.0, 246.94, 293.66], // G
+    [220.0, 261.63, 329.63], // Am
+    [174.61, 220.0, 261.63], // F
+  ];
+  const MELODY = [523.25, 587.33, 659.25, 784.0, 880.0, 1046.5, 1174.66, 1318.51, 1568.0, 1760.0];
+  const fx = (play) => (...args) => (playing() ? play(...args) : undefined);
+  addEventListener('visibilitychange', () => {
+    if (!ctx) return;
+    if (document.hidden) ctx.suspend();
+    else if (wanted) ctx.resume();
+  });
+  return {
+    playing,
+    async unlock() {
+      if (!wanted) return;
+      setup();
+      await ctx?.resume();
+    },
+    async toggle() {
+      wanted = !playing();
+      setup();
+      await (wanted ? ctx?.resume() : ctx?.suspend());
+    },
+    // A mechanical counter: a short resonant click that climbs in pitch as the number grows.
+    tick: fx((progress) => {
+      if (ctx.currentTime - lastTick < 0.04) return;
+      lastTick = ctx.currentTime;
+      hiss({ peak: 0.09, decay: 0.018, freq: 2400 + 1600 * progress, q: 6 });
+      tone(1800 + 1400 * progress, { type: 'triangle', peak: 0.03, decay: 0.025 });
+    }),
+    // The number lands: a low thump under a bell.
+    land: fx(() => {
+      tone(150, { to: 50, glide: 0.18, peak: 0.45, decay: 0.32 });
+      hiss({ peak: 0.08, decay: 0.12, freq: 900, q: 0.7, type: 'lowpass' });
+      bell(1046.5, 0.02);
+    }),
+    rankUp: fx(() => {
+      bell(784, 0, 0.1, 0.6);
+      bell(1174.7, 0.09, 0.12, 0.9);
+    }),
+    rankDown: fx(() => {
+      tone(587, { type: 'triangle', peak: 0.12, decay: 0.25 });
+      tone(440, { at: 0.12, type: 'triangle', peak: 0.12, decay: 0.4 });
+    }),
+    // Points in: a bright two-strike "ching". Points out: a falling, deflating note.
+    gain: fx(() => {
+      bell(1975.5, 0, 0.07, 0.25);
+      bell(2637, 0.07, 0.08, 0.5);
+    }),
+    loss: fx(() => tone(260, { type: 'triangle', to: 120, glide: 0.4, peak: 0.16, decay: 0.45 })),
+    // Moving between pages: an airy whoosh that is never quite the same twice, under the next chord.
+    page: fx((index, dir) => {
+      const r = Math.random();
+      const low = 280 + r * 220;
+      const high = 1500 + r * 900;
+      hiss({ peak: 0.045 + r * 0.03, attack: 0.1 + r * 0.06, decay: 0.24 + r * 0.12, freq: dir > 0 ? low : high, to: dir > 0 ? high : low, glide: 0.36, q: 1 + r, pan: (Math.random() * 2 - 1) * 0.5 });
+      const chord = CHORDS[index % CHORDS.length];
+      (dir > 0 ? chord : [...chord].reverse()).forEach((f, k) => pluck(f, 0.03 + k * 0.045));
+      tone(chord[0] / 2, { peak: 0.1, attack: 0.02, decay: 0.7 });
+      pluck(MELODY[index % MELODY.length], 0.03 + 3 * 0.045 + 0.03, 0.035);
+    }),
+    // Builds under the spinning card. Returns a stop, so leaving the page cuts it.
+    riser: fx((seconds) => {
+      const nodes = [
+        hiss({ peak: 0.12, attack: seconds, decay: 0.05, freq: 200, to: 3200, glide: seconds, q: 2 }),
+        tone(180, { peak: 0.04, attack: seconds, decay: 0.05, to: 720, glide: seconds }),
+      ];
+      return () => nodes.forEach((n) => n.stop());
+    }),
+    impact: fx(() => {
+      tone(110, { to: 40, glide: 0.3, peak: 0.6, decay: 0.6 });
+      hiss({ peak: 0.22, decay: 0.35, freq: 1400, type: 'lowpass', q: 0.5, verb: 0.4 });
+      [1046.5, 1318.5, 1568].forEach((f, i) => bell(f, 0.03 + i * 0.04, 0.08, 1.6));
+    }),
+    pop: fx(() => tone(520, { to: 1100, glide: 0.06, peak: 0.12, decay: 0.09 })),
+  };
+})();
+
+// ---------- the aura field ----------
+// Each page glows at its edges in a ramp of the palette, like a thermal photo of your aura.
+// The middle stays dark so text always sits on the ground colour.
+const RAMPS = {
+  lime: ['#120B3A', '#22197A', '#3527FF', '#FF2E93', '#FF6B1A', '#FFF06A', '#C8FF3D'],
+  magenta: ['#120B3A', '#3B1260', '#8A1A8F', '#FF2E93', '#FF6B1A', '#FFF06A', '#FFFFFF'],
+  orange: ['#120B3A', '#3A1650', '#A0234F', '#FF6B1A', '#FFF06A', '#C8FF3D', '#F4FFE0'],
+  lilac: ['#120B3A', '#231C6E', '#3527FF', '#8E7BFF', '#CDB4FF', '#FF2E93', '#FFF06A'],
+  butter: ['#120B3A', '#2C1A55', '#6B2FA0', '#FF2E93', '#FF6B1A', '#FFF06A', '#FFFFFF'],
+};
+const hexRgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+const LUTS = Object.fromEntries(
+  Object.entries(RAMPS).map(([name, ramp]) => {
+    const stops = ramp.map(hexRgb);
+    const lut = new Uint8ClampedArray(256 * 3);
+    for (let i = 0; i < 256; i++) {
+      const x = (i / 255) * (stops.length - 1);
+      const k = Math.min(stops.length - 2, Math.floor(x));
+      const f = x - k;
+      for (let c = 0; c < 3; c++) lut[i * 3 + c] = stops[k][c] + (stops[k + 1][c] - stops[k][c]) * f;
+    }
+    return [name, lut];
+  }),
+);
+const smooth = (a, b, v) => {
+  v = Math.min(1, Math.max(0, (v - a) / (b - a)));
+  return v * v * (3 - 2 * v);
+};
+// X runs -aspect/2..aspect/2 and Y -0.5..0.5; t is seconds. Each returns intensity, 0 to about 1.3.
+const FIELDS = {
+  // ripples rising off the top and bottom edges
+  arcs(X, Y, t) {
+    let v = 0;
+    for (const sy of [-0.68, 0.68]) {
+      const d = Math.hypot(X * 0.8, Y - sy);
+      v = Math.max(v, (0.55 + 0.45 * Math.cos(d * 26 - t * 1.6)) * Math.exp(-d * 2) * 1.9);
+    }
+    return v;
+  },
+  // a huge ring through one corner, a breathing disc in the opposite one
+  rings(X, Y, t, a) {
+    const d1 = Math.hypot(X - a * 0.36, Y + 0.56);
+    const r1 = 0.5 + 0.03 * Math.sin(t * 0.8);
+    const ring = Math.exp(-((d1 - r1) ** 2) / 0.012) + 0.6 * Math.exp(-((d1 - r1 * 0.7) ** 2) / 0.006);
+    const d2 = Math.hypot(X + a * 0.38, Y - 0.6);
+    return Math.max(ring, smooth(0.44 + 0.04 * Math.sin(t * 1.1), 0.04, d2) * 1.2);
+  },
+  // contour blobs drifting in two opposite corners
+  blobs(X, Y, t, a) {
+    let f = 0;
+    for (let k = 0; k < 6; k++) {
+      const side = k % 2 ? 1 : -1;
+      const bx = side * (a * 0.4 + 0.07 * Math.sin(t * 0.5 + k * 1.9) - (k >> 1) * 0.09);
+      const by = side * (0.4 + 0.07 * Math.cos(t * 0.37 + k * 1.3) - (k >> 1) * 0.05);
+      f += 0.01 / ((X - bx) ** 2 + (Y - by) ** 2 + 0.004);
+    }
+    return Math.min(1.3, f * 0.45);
+  },
+};
+const layers = [...document.querySelectorAll('.aura')].map((canvas) => ({ canvas, page: null, img: null }));
+let front = 0;
+function drawArt(layer, t) {
+  const { page, canvas: art } = layer;
+  const r = innerWidth / innerHeight;
+  const cw = r >= 1 ? 120 : Math.round(150 * r);
+  const ch = r >= 1 ? Math.round(120 / r) : 150;
+  if (art.width !== cw || art.height !== ch) {
+    art.width = cw;
+    art.height = ch;
+    layer.img = null;
+  }
+  const ctx = art.getContext('2d');
+  layer.img ??= ctx.createImageData(cw, ch);
+  const d = layer.img.data;
+  const lut = LUTS[page.theme];
+  const field = FIELDS[page.field];
+  const a = cw / ch;
+  const levels = 7;
+  let p = 0;
+  for (let y = 0; y < ch; y++) {
+    const Y = (y + 0.5) / ch - 0.5;
+    for (let x = 0; x < cw; x++) {
+      const X = ((x + 0.5) / cw - 0.5) * a;
+      const edge = smooth(0.42, 1.05, Math.hypot((X / (a * 0.5)) * 0.85, Y / 0.5));
+      const v = Math.min(1, field(X, Y, t, a) * edge * page.gain);
+      const k = Math.round((Math.floor(v * levels) / levels) * 255) * 3;
+      d[p++] = lut[k];
+      d[p++] = lut[k + 1];
+      d[p++] = lut[k + 2];
+      d[p++] = 255;
+    }
+  }
+  ctx.putImageData(layer.img, 0, 0);
+}
+let lastArt = 0;
+function artLoop(now) {
+  if (!calm && now - lastArt > 33) {
+    lastArt = now;
+    for (const layer of layers) if (layer.page) drawArt(layer, now / 1000);
+  }
+  requestAnimationFrame(artLoop);
+}
+// A page with the same colour and field keeps the running art, as consecutive Wrapped pages do.
+// Anything else crossfades in over the old field.
+function artShow(page) {
+  page.gain = 1;
+  const old = layers[front];
+  if (old.page && old.page.theme === page.theme && old.page.field === page.field) {
+    old.page = page;
+    return;
+  }
+  layers.forEach((l) => l.canvas.getAnimations().forEach((a) => a.finish()));
+  front = 1 - front;
+  const next = layers[front];
+  next.page = page;
+  drawArt(next, performance.now() / 1000);
+  next.canvas.style.zIndex = 0;
+  old.canvas.style.zIndex = -1;
+  next.canvas.style.opacity = 1;
+  const retire = () => {
+    if (layers[front] !== old) {
+      old.page = null;
+      old.canvas.style.opacity = 0;
+    }
+  };
+  if (!old.page) retire();
+  else next.canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700, easing: 'linear' }).finished.then(retire, retire);
+}
+requestAnimationFrame(artLoop);
+
+// ---------- pages ----------
+const pages = [];
+const add = (spec) => pages.push(spec);
+const rankColors = [C.lilac, C.butter, C.orange, C.magenta, C.lime];
+const ranks = [...R.ranks].reverse(); // lowest first
+const tiers = [...A.tiers].map(([min, name]) => [min ?? -Infinity, name]); // highest first
+const tierFor = (total) => tiers.find(([min]) => total >= min)[1];
+
+add({ kind: 'teaser', theme: 'lime', field: 'arcs', head: `Your **${W.year}** in **${toolLabel}**`, body: 'Spotify gave you an audio twin. This gives you an aura audit.', start: true });
+add({
+  kind: 'teaser', theme: 'magenta', field: 'blobs',
+  head: solo ? `You and ${toolLabel} had **a lot** to say this year.` : 'You and your AIs had **a lot** to say this year.',
+  body: W.messages >= 5000 ? 'Like, a concerning amount.' : 'Let us count.',
+});
+add({
+  kind: 'messages', theme: 'lilac', field: 'rings', unit: 'messages', body: R.messages,
+  note: `${count(W.prompts, 'prompt')} typed. ${count(W.sessions, 'session')}. ${count(W.activeDays, 'active day')}. ${fmt(W.toolCalls)} tool calls it ran so you didn't have to.`,
+});
+if (R.tools) {
+  add({ kind: 'stat', theme: 'butter', field: 'blobs', label: 'Your AI roster', word: W.tools[0].name, unit: 'is your main', rows: W.tools.map((t) => [t.name, `${count(t.prompts, 'prompt')} · ${t.share}%`]), cycle: true, body: R.tools });
+}
+if (W.tokens) {
+  add({
+    kind: 'stat', theme: 'lime', field: 'arcs', label: 'Which pushed', count: { value: W.tokens, f: compact }, unit: 'tokens through the model', body: R.tokens,
+    note: W.tools.some((t) => t.id === 'claude' && t.tokens > 0) ? 'Lower than /stats in Claude Code? /stats counts most replies twice. This is the real count.' : null,
+  });
+}
+if (W.cost) {
+  add({
+    kind: 'stat', theme: 'magenta', field: 'rings', label: 'At API prices, that is about', count: { value: W.cost.usd, f: (v) => '$' + fmt(v) }, body: R.cost,
+    note: `Estimated from your token counts at public API rates${W.cost.allTime ? ', all-time' : ''}${W.cost.unpriced.length ? `, without ${W.cost.unpriced.join(', ')} (no public price we trust)` : ''}. You probably paid less. Probably.`,
+  });
+}
+if (W.models.length) {
+  add({ kind: 'stat', theme: 'orange', field: 'blobs', label: 'Your ride or die', word: W.models[0].name, rows: W.models.filter((m) => m.pct > 0).map((m) => [m.name, `${m.pct}%`]), cycle: true, body: R.model });
+}
+if (W.peakHour != null) {
+  const owl = W.nightOwlPct >= 25;
+  add({ kind: 'teaser', theme: 'butter', field: 'arcs', head: owl ? 'We need to talk about your **sleep schedule**.' : 'So, **when** do you actually work?', body: owl ? 'Sit down for this one.' : 'We checked.' });
+  add({ kind: 'stat', theme: 'butter', field: 'rings', label: 'Your peak hour', big: hourLabel(W.peakHour), bars: W.hours, body: R.hours, note: R.weekend });
+}
+add({ kind: 'stat', theme: 'lime', field: 'blobs', label: 'Your longest streak', count: { value: W.longestStreak, f: fmt }, unit: W.longestStreak === 1 ? 'day' : 'days in a row', body: R.streak, note: R.busiest });
+if (R.lazy) add({ kind: 'stat', theme: 'lilac', field: 'arcs', label: `Prompts that were just "${W.lazy.top}"`, count: { value: W.lazy.count, f: fmt }, unit: W.lazy.count === 1 ? 'time' : 'times', body: R.lazy });
+add({
+  kind: 'stat', theme: 'magenta', field: 'rings', label: 'The rage report', count: { value: W.rage.total, f: fmt }, unit: W.rage.total === 1 ? 'unhinged prompt' : 'unhinged prompts',
+  rows: [['"Fix it" energy', fmt(W.rage.fixIt)], ['Swears', fmt(W.rage.swears)], ['ALL CAPS', fmt(W.rage.caps)], ['Pleases and thank-yous', fmt(W.manners)]],
+  body: R.rage, note: R.manners,
+});
+if (R.slash) add({ kind: 'stat', theme: 'lilac', field: 'blobs', label: 'Your most-typed command', word: W.slash.top[0][0], rows: W.slash.top.slice(1).map(([c, n]) => [c, fmt(n)]), cycle: true, body: R.slash });
+if (R.longest) add({ kind: 'stat', theme: 'orange', field: 'arcs', label: 'Your longest prompt', count: { value: W.longestPrompt, f: fmt }, unit: 'characters', body: R.longest });
+add({ kind: 'teaser', theme: 'lime', field: 'rings', head: 'Okay. **The part you actually came for.**', body: 'Every flex and every bad habit, scored.' });
+add({ kind: 'ledger', theme: 'lime', field: 'blobs', label: 'Your aura, audited', body: A.line });
+add({ kind: 'reveal', theme: 'magenta', field: 'arcs', label: 'All of which makes you', body: W.archetype.why });
+add({ kind: 'share', theme: 'lime', field: 'rings' });
+
+// The ledger shows the biggest flexes, then the worst habits, and folds the rest into one row
+// so the rows always add up to the real total.
+function ledgerItems() {
+  const flexes = A.items.filter((i) => i.points > 0).sort((a, b) => b.points - a.points).slice(0, 4);
+  const habits = A.items.filter((i) => i.points < 0).sort((a, b) => a.points - b.points).slice(0, 3);
+  const rest = A.total - [...flexes, ...habits].reduce((s, i) => s + i.points, 0);
+  const other = rest ? [{ points: rest, reason: 'Everything else' }] : [];
+  // Flexes climb first and habits pull the score down, so the page ends on the real total.
+  return rest > 0 ? [...flexes, ...other, ...habits] : [...flexes, ...habits, ...other];
+}
+
+function rowsOf(rows) {
+  const ol = h('ol', 'rows');
+  for (const [a, b, cls] of rows) {
+    const li = h('li', cls);
+    li.append(h('span', '', a), h('span', '', b));
+    ol.append(li);
+  }
+  return ol;
+}
+
+function build(page) {
+  const el = h('section', `page ${page.kind}`);
+  el.style.setProperty('--key', C[page.theme]);
+  el.setAttribute('aria-hidden', 'true');
+  el.inert = true;
+  const col = h('div', 'col');
+  const parts = {};
+  const put = (name, node) => node && col.append((parts[name] = node));
+
+  if (page.kind === 'teaser') {
+    put('head', rich('headline', page.head));
+    put('body', h('p', 'body', page.body));
+    // Browsers only allow sound after a click, so the first page asks for one.
+    if (page.start) {
+      const start = h('button', 'cta main start', 'Start the audit');
+      start.type = 'button';
+      start.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg>');
+      // Wait briefly for audio to start so the first whoosh is heard, but never block the story on it.
+      start.onclick = () => Promise.race([sound.unlock(), new Promise((done) => setTimeout(done, 150))]).then(syncSound).finally(() => step(1));
+      put('start', start);
+    }
+  } else if (page.kind === 'messages') {
+    put('label', h('p', 'tier', ranks[0][1]));
+    put('hero', h('p', 'hero', '0'));
+    put('unit', h('p', 'unit', page.unit));
+    put('body', h('p', 'body', page.body));
+    put('note', h('p', 'note', page.note));
+  } else if (page.kind === 'stat') {
+    if (page.rows || page.bars) el.classList.add('dense');
+    put('label', h('p', 'label', page.label));
+    if (page.count) put('hero', h('p', 'hero', page.count.f(page.count.value)));
+    else put('hero', h('p', page.word ? 'hero word' : 'hero', page.word ?? page.big));
+    if (page.unit) put('unit', h('p', 'unit', page.unit));
+    if (page.rows) put('extra', rowsOf(page.rows));
+    if (page.bars) {
+      const bars = h('div', 'bars');
+      const max = Math.max(...page.bars, 1);
+      page.bars.forEach((v, i) => {
+        const bar = h('i', i === W.peakHour ? 'peak' : '');
+        bar.style.height = `${(v / max) * 100}%`;
+        bars.append(bar);
+      });
+      put('extra', bars);
+      const axis = h('div', 'axis');
+      axis.setAttribute('aria-hidden', 'true');
+      for (const t of ['12am', '6am', '12pm', '6pm', '11pm']) axis.append(h('span', '', t));
+      put('axis', axis);
+    }
+    if (page.body) put('body', h('p', 'body', page.body));
+    if (page.note) put('note', h('p', 'note', page.note));
+  } else if (page.kind === 'ledger') {
+    page.items = ledgerItems();
+    put('label', h('p', 'label', page.label));
+    put('hero', h('p', 'hero', signed(A.total)));
+    put('tier', h('p', 'tier', A.tier));
+    put('extra', rowsOf(page.items.map((i) => [i.reason, signed(i.points), i.points < 0 ? 'minus' : ''])));
+    put('body', h('p', 'body', page.body));
+  } else if (page.kind === 'reveal') {
+    put('label', h('p', 'label', page.label));
+    const wrap = h('div', 'cardwrap');
+    const card = h('div', 'card');
+    const face = h('div');
+    face.style.display = 'contents';
+    const name = h('strong', '', W.archetype.name);
+    face.append(h('small', '', 'certified'), name, h('span', '', `${signed(A.total)} aura · ${A.tier}`));
+    card.append(face);
+    wrap.append(card);
+    put('cardwrap', wrap);
+    parts.card = card;
+    parts.face = [...face.children];
+    put('body', h('p', 'body', page.body));
+  } else if (page.kind === 'share') {
+    buildShare(col, parts);
+  }
+  el.append(col);
+  page.el = el;
+  page.parts = parts;
+  page.time = estimate(page);
+  return el;
+}
+
+// How long the bar for this page runs: until its last beat lands, plus time to read it.
+function estimate(page) {
+  const { kind } = page;
+  if (kind === 'teaser') return BODY_AT + FADE + readMs(page.head, page.body);
+  if (kind === 'messages') return ranks.filter(([min]) => min > 0 && min < W.messages).length * 1150 + 1500 + FADE + readMs(page.body, page.note);
+  if (kind === 'ledger') return 700 + ledgerItems().length * 1000 + FADE + readMs(page.body);
+  if (kind === 'reveal') return 3600 + FADE + readMs(W.archetype.name, page.body);
+  if (kind === 'share') return 1500;
+  const bodyAt = page.count ? STAGGER + 1950 * 0.73 : BODY_AT + (page.rows ? page.rows.length * STAGGER : 0);
+  return bodyAt + FADE + readMs(page.body, page.note);
+}
+
+// ---------- what each page does once it has slid in ----------
+const PLAY = {
+  teaser(page, run) {
+    const { head, body, start } = page.parts;
+    run.enter(head, 0, 90);
+    run.fade(body, BODY_AT);
+    run.enter(start, BODY_AT + 300, 24);
+  },
+
+  stat(page, run) {
+    const { label, hero, unit, extra, axis, body, note } = page.parts;
+    run.enter(label, 0);
+    run.enter(hero, STAGGER);
+    run.enter(unit, STAGGER * 2);
+    let bodyAt = BODY_AT;
+    if (page.count) {
+      run.count(hero, 0, page.count.value, 1950, page.count.f, STAGGER);
+      bodyAt = STAGGER + 1950 * 0.73;
+    }
+    if (page.rows) {
+      [...extra.children].forEach((li, i) => run.enter(li, STAGGER * (3 + i), 24));
+      bodyAt = Math.max(bodyAt, STAGGER * (3 + page.rows.length) + 300);
+      if (page.cycle) run.cycle([...extra.children], bodyAt);
+    }
+    if (page.bars) {
+      run.fade(extra, STAGGER * 2);
+      [...extra.children].forEach((bar, i) =>
+        run.anim(bar, [{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }], { duration: ENTER, delay: 300 + i * 30, easing: EASE.out }),
+      );
+      run.fade(axis, 600);
+      bodyAt = Math.max(bodyAt, 300 + 24 * 30 + 200);
+    }
+    run.fade(body, bodyAt);
+    run.fade(note, bodyAt + 400);
+  },
+
+  // The count climbs through the ranks: each time it passes one, the label and colour change.
+  async messages(page, run) {
+    const { label, hero, unit, body, note } = page.parts;
+    run.hide(body);
+    run.hide(note);
+    label.textContent = ranks[0][1];
+    run.recolor(page, rankColors[0], rankColors[0]);
+    run.enter(label, 0);
+    run.enter(hero, STAGGER);
+    run.enter(unit, STAGGER * 2);
+    const stops = [...ranks.slice(1).map(([min]) => min).filter((min) => min < W.messages), W.messages];
+    let from = 0;
+    for (const [i, to] of stops.entries()) {
+      const last = i === stops.length - 1;
+      await run.count(hero, from, to, last ? 1500 : i === 0 ? 1200 : 750, fmt, i === 0 ? STAGGER : 0, last);
+      if (!run.alive) return;
+      from = to;
+      if (last) break;
+      run.recolor(page, rankColors[i], rankColors[i + 1]);
+      await run.swap(label, ranks[i + 1][1]);
+      await run.wait(300);
+    }
+    run.fade(body, 0);
+    run.fade(note, 400);
+    run.bloom(page);
+  },
+
+  // Every row lands with its points, and the total ticks along with it.
+  async ledger(page, run) {
+    const { label, hero, tier, extra, body } = page.parts;
+    const rows = [...extra.children];
+    rows.forEach(run.hide);
+    run.hide(body);
+    hero.textContent = signed(0);
+    tier.textContent = tierFor(0);
+    run.enter(label, 0);
+    run.enter(hero, STAGGER);
+    run.enter(tier, STAGGER * 2);
+    await run.wait(700);
+    let total = 0;
+    for (const [i, item] of page.items.entries()) {
+      if (!run.alive) return;
+      run.enter(rows[i], 0, 24);
+      (item.points > 0 ? sound.gain : sound.loss)();
+      await run.count(hero, total, total + item.points, 450, signed, 0, false);
+      total += item.points;
+      const next = tierFor(total);
+      const rank = (name) => tiers.findIndex(([, n]) => n === name);
+      if (next !== tier.textContent) await run.swap(tier, next, rank(next) < rank(tier.textContent));
+      page.gain = 0.7 + Math.min(1, Math.max(0, total / 5000)) * 0.9;
+      await run.wait(450);
+    }
+    if (!run.alive) return;
+    sound.land();
+    run.fade(body, 0);
+    run.bloom(page, page.gain + 0.5);
+  },
+
+  // A dark card spins twice, takes its colour, then shows the verdict.
+  reveal(page, run) {
+    const { label, cardwrap, card, face, body } = page.parts;
+    face.forEach(run.hide);
+    run.enter(label, 0);
+    run.anim(cardwrap, [{ opacity: 0, transform: 'translateY(60px) scale(.87)' }, { opacity: 1, transform: 'none' }], { duration: 583, delay: STAGGER, easing: EASE.out });
+    run.anim(card, [{ transform: 'rotateY(0) scale(1)' }, { transform: 'rotateY(360deg) scale(1.25)' }], { duration: 1200, delay: 800, easing: EASE.inOut });
+    run.anim(card, [{ transform: 'rotateY(360deg) scale(1.25)' }, { transform: 'rotateY(720deg) scale(1)' }], { duration: 1100, delay: 2000, easing: EASE.flip });
+    run.anim(card, [{ background: '#0b0b0b' }, { background: C[page.theme] }], { duration: 1667, delay: 1400, easing: 'linear' });
+    face.forEach((el, i) => run.enter(el, 3100 + i * STAGGER, 24));
+    run.fade(body, 3600);
+    run.at(800, () => run.stops.push(sound.riser(2.3)));
+    run.at(3100, () => {
+      sound.impact();
+      run.bloom(page, 1.45);
+    });
+  },
+
+  share(page, run) {
+    const { title, preview, rows } = page.parts;
+    run.enter(title, 0);
+    run.anim(preview, [{ opacity: 0, transform: 'scale(.5)' }, { opacity: 1, transform: 'none' }], { duration: 620, delay: STAGGER, easing: EASE.out });
+    rows.forEach((row, i) => run.enter(row, STAGGER * (2 + i), 24));
+  },
+};
+
+// ---------- share cards (Canvas 2D, no libraries) ----------
+const FORMATS = {
+  x: { label: 'X post', w: 1200, h: 675 },
+  linkedin: { label: 'LinkedIn', w: 1200, h: 1200 },
+  story: { label: 'Story', w: 1080, h: 1920 },
+};
+let format = 'x';
+const cards = {};
+
+function wrapLines(ctx, text, maxWidth) {
+  const out = [];
+  let line = '';
+  for (const word of text.split(' ')) {
+    const test = line ? `${line} ${word}` : word;
+    if (ctx.measureText(test).width > maxWidth && line) {
+      out.push(line);
+      line = word;
+    } else line = test;
+  }
+  if (line) out.push(line);
+  return out;
+}
+
+function drawCard(key, canvas) {
+  const { w, h: H } = FORMATS[key];
+  canvas.width = w;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  const m = Math.min(w, H);
+  const pad = m * 0.07;
+  const display = (px) => { ctx.font = `900 ${px}px ${DISPLAY}`; if ('fontStretch' in ctx) ctx.fontStretch = 'condensed'; };
+  const body = (px, weight = 700) => { ctx.font = `${weight} ${px}px ${BODY}`; if ('fontStretch' in ctx) ctx.fontStretch = 'normal'; };
+
+  ctx.fillStyle = C.ink;
+  ctx.fillRect(0, 0, w, H);
+  ctx.fillStyle = C.magenta;
+  ctx.beginPath(); ctx.arc(w * 0.95, H * 0.02, m * 0.36, 0, Math.PI * 2); ctx.fill();
+
+  // aura tier sticker
+  const sr = m * 0.12;
+  ctx.save();
+  ctx.translate(w - pad - sr * 0.9, pad + sr * 0.9);
+  ctx.rotate(0.21);
+  ctx.fillStyle = C.butter;
+  ctx.beginPath(); ctx.arc(0, 0, sr, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = C.ink; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  body(sr * 0.2); ctx.fillText('certified', 0, -sr * 0.32);
+  let rs = sr * 0.5; display(rs);
+  while (ctx.measureText(A.tier).width > sr * 1.6) display((rs -= 2));
+  ctx.fillText(A.tier, 0, sr * 0.12);
+  ctx.restore();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+
+  let y = pad + m * 0.05;
+  ctx.fillStyle = C.white; body(m * 0.045);
+  ctx.fillText(`My ${W.year} in ${toolLabel}`, pad, y);
+  y += m * 0.08;
+  ctx.fillStyle = C.lilac; body(m * 0.035, 600);
+  ctx.fillText('The verdict:', pad, y);
+
+  // archetype: largest size that fits in two lines
+  const textW = w - pad * 2 - (key === 'x' ? sr * 1.6 : 0);
+  let size = (key === 'story' ? 0.2 : 0.17) * m;
+  let lines;
+  for (;;) {
+    display(size);
+    lines = wrapLines(ctx, W.archetype.name, textW);
+    if ((lines.length <= 2 && lines.every((l) => ctx.measureText(l).width <= textW)) || size < 30) break;
+    size -= 4;
+  }
+  ctx.fillStyle = C.lime;
+  for (const line of lines) { y += size * 0.92; ctx.fillText(line, pad, y); }
+
+  y += m * 0.06;
+  ctx.fillStyle = C.white; body(m * 0.034, 600);
+  for (const line of wrapLines(ctx, W.archetype.why, w - pad * 2).slice(0, 3)) { ctx.fillText(line, pad, y); y += m * 0.045; }
+
+  // stat tiles anchored to the bottom
+  const stats = [
+    [signed(A.total), 'aura farmed', C.lime],
+    [compact(W.tokens), 'tokens', C.magenta],
+    W.cost ? ['$' + fmt(W.cost.usd), 'at API prices', C.butter] : [fmt(W.activeDays), 'active days', C.butter],
+    [`${W.longestStreak}d`, 'best streak', C.lilac],
+  ];
+  const cols = key === 'x' ? 4 : 2;
+  const rows = stats.length / cols;
+  const gap = m * 0.025;
+  const footH = m * 0.08;
+  const tileH = key === 'x' ? H * 0.22 : key === 'story' ? H * 0.12 : H * 0.17;
+  const tileW = (w - pad * 2 - gap * (cols - 1)) / cols;
+  const top = H - pad - footH - rows * tileH - (rows - 1) * gap;
+  stats.forEach(([value, label, color], i) => {
+    const x = pad + (i % cols) * (tileW + gap);
+    const ty = top + Math.floor(i / cols) * (tileH + gap);
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.roundRect(x, ty, tileW, tileH, m * 0.025); ctx.fill();
+    ctx.fillStyle = C.ink;
+    let vs = tileH * 0.46; display(vs);
+    while (ctx.measureText(value).width > tileW * 0.86) display((vs -= 2));
+    ctx.fillText(value, x + tileW * 0.07, ty + tileH * 0.55);
+    body(tileH * 0.16, 700);
+    ctx.fillText(label, x + tileW * 0.07, ty + tileH * 0.82);
+  });
+
+  // Tall cards have room between the verdict and the tiles: fill it with the roast lines.
+  if (key === 'story') {
+    const lineH = m * 0.058;
+    let ry = y + m * 0.12;
+    ctx.fillStyle = C.lilac; body(m * 0.035, 600);
+    ctx.fillText('The receipts:', pad, ry);
+    ry += m * 0.09;
+    [R.messages, R.hours, R.rage].filter(Boolean).forEach((text, i) => {
+      body(m * 0.042, 700);
+      const ls = wrapLines(ctx, text, w - pad * 2 - m * 0.06);
+      if (ry + ls.length * lineH > top - m * 0.04) return;
+      ctx.fillStyle = [C.lime, C.magenta, C.butter][i];
+      ctx.fillRect(pad, ry - m * 0.04, m * 0.016, ls.length * lineH);
+      ctx.fillStyle = C.white;
+      for (const line of ls) { ctx.fillText(line, pad + m * 0.05, ry); ry += lineH; }
+      ry += m * 0.05;
+    });
+  }
+
+  ctx.fillStyle = C.white; body(m * 0.034, 800);
+  ctx.fillText(cmd, pad, H - pad);
+  ctx.textAlign = 'right'; body(m * 0.028, 600); ctx.globalAlpha = 0.7;
+  ctx.fillText('100% local. 0% mercy.', w - pad, H - pad);
+  ctx.globalAlpha = 1; ctx.textAlign = 'left';
+}
+
+function shareText(kind) {
+  const stats = [
+    `${signed(A.total)} aura (${A.tier})`,
+    `${fmt(W.messages)} messages`,
+    `${compact(W.tokens)} tokens`,
+    W.cost && `~$${fmt(W.cost.usd)} at API prices`,
+    `${W.longestStreak}-day streak`,
+  ].filter(Boolean).join('\n');
+  if (kind === 'x') {
+    const full = `I audited my ${W.year} aura in ${toolLabel}:\n\n${stats}\n\nVerdict: ${W.archetype.name}. ${W.archetype.why}\n\nCheck yours: ${cmd}`;
+    return full.length <= 280 ? full : `I audited my ${W.year} aura in ${toolLabel}:\n\n${stats}\n\nVerdict: ${W.archetype.name}.\n\nCheck yours: ${cmd}`;
+  }
+  return `I let my terminal audit my year with AI.\n\nIt chose violence.\n\n${stats}\n\nVerdict: "${W.archetype.name}". ${W.archetype.why}\n\nHere's what it taught me about B2B sales:\nnothing. It just roasted me.\n\nIt reads your local ${W.tools.map((t) => t.name).join(' / ')} history. Nothing leaves your machine.\n\nTry it: ${cmd}\n\nAgree?`;
+}
+
+function buildShare(col, parts) {
+  // Every format is drawn up front, so a click can copy its image without waiting.
+  for (const key of Object.keys(FORMATS)) {
+    const canvas = h('canvas');
+    canvas.setAttribute('role', 'img');
+    canvas.setAttribute('aria-label', `Share card: ${W.archetype.name}, ${signed(A.total)} aura`);
+    drawCard(key, canvas);
+    cards[key] = { canvas, blob: new Promise((done) => canvas.toBlob(done, 'image/png')) };
+  }
+  parts.title = h('h2', '', 'Flex it. Or keep it in the app.');
+  parts.preview = h('div', 'preview');
+  parts.preview.append(cards[format].canvas);
+  const status = h('p', 'status');
+  status.setAttribute('role', 'status');
+
+  const pills = h('div', 'row');
+  const select = (key) => {
+    format = key;
+    parts.preview.replaceChildren(cards[key].canvas);
+    pills.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.key === key)));
+  };
+  for (const [key, f] of Object.entries(FORMATS)) {
+    const b = h('button', 'pill', `${f.label} ${f.w}×${f.h}`);
+    b.type = 'button';
+    b.dataset.key = key;
+    b.setAttribute('aria-pressed', String(key === format));
+    b.onclick = () => select(key);
+    pills.append(b);
+  }
+
+  const actions = h('div', 'row');
+  const action = (label, cls, fn) => {
+    const b = h('button', cls, label);
+    b.type = 'button';
+    b.onclick = fn;
+    actions.append(b);
+  };
+  const copy = async (key) => {
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': cards[key].blob })]);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  // Post links can only carry text, so the card goes on the clipboard first, ready to paste.
+  const post = async (key, site, url) => {
+    select(key);
+    const copied = await copy(key);
+    if (copied) sound.pop();
+    window.open(url, '_blank', 'noopener');
+    const again = h('a', '', `Open ${site} again`);
+    again.href = url;
+    again.target = '_blank';
+    again.rel = 'noopener';
+    status.replaceChildren(copied ? `Card copied. Press ${PASTE} in the ${site} post to attach it. ` : `Your browser blocked the copy. Download the card and attach it. `, again);
+  };
+  if (W.demo) {
+    // Demo numbers are not anyone's, so the demo offers the command instead of a post.
+    action(`Copy ${cmd}`, 'cta main', async () => {
+      const copied = await navigator.clipboard?.writeText(cmd).then(() => true, () => false);
+      status.textContent = copied ? 'Copied. Paste it in your terminal to see your own year.' : `Run ${cmd} in your terminal to see your own year.`;
+    });
+  } else {
+    action('Post on X', 'cta main', () => post('x', 'X', `https://x.com/intent/post?text=${encodeURIComponent(shareText('x'))}`));
+    action('Post on LinkedIn', 'cta', () => post('linkedin', 'LinkedIn', `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(shareText('linkedin'))}`));
+  }
+  action('Download image', 'pill', async () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(await cards[format].blob);
+    a.download = `aurafarm-${W.year}-${format}.png`;
+    a.click();
+    status.textContent = 'Downloaded.';
+  });
+  action('Copy image', 'pill', async () => {
+    const copied = await copy(format);
+    if (copied) sound.pop();
+    status.textContent = copied ? `Copied. Press ${PASTE} to paste it anywhere.` : 'This browser blocked the copy. Use Download image instead.';
+  });
+  action('Watch again', 'pill', () => go(0));
+  parts.rows = [pills, actions, status];
+  col.append(parts.title, parts.preview, pills, actions, status);
+}
+
+// ---------- the player ----------
+const stage = document.getElementById('stage');
+const segsEl = document.getElementById('segs');
+const nextBtn = document.getElementById('next');
+const backBtn = document.getElementById('back');
+const hint = document.getElementById('hint');
+stage.append(...pages.map(build));
+const segs = pages.map(() => {
+  const i = h('i');
+  const b = h('b');
+  i.append(b);
+  segsEl.append(i);
+  return b;
+});
+
+let cur = -1;
+let busy = false;
+let run = null;
+let chrome = [];
+let nextTimer = 0;
+
+function showNext(page) {
+  if (page === 0) {
+    // The Start button is the call to action here; just say how else to move on.
+    chrome = [hint.animate([{ opacity: 0 }, { opacity: 0.8 }], { duration: 600, fill: 'both' })];
+    return;
+  }
+  if (page === pages.length - 1) return;
+  const [label, disc] = nextBtn.children;
+  nextBtn.hidden = false;
+  chrome = [
+    label.animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 480, easing: EASE.out, fill: 'both' }),
+    disc.animate([{ opacity: 0, transform: 'scale(.75)' }, { opacity: 1, transform: 'none' }], { duration: 480, delay: 150, easing: EASE.out, fill: 'both' }),
+  ];
+}
+
+function go(i, replay = false) {
+  if (busy || i < 0 || i >= pages.length || (i === cur && !replay)) return;
+  const from = i === cur ? null : pages[cur];
+  const to = pages[i];
+  const dir = i > cur ? 1 : -1;
+  busy = true;
+  run?.stop();
+  clearTimeout(nextTimer);
+  chrome.forEach((a) => a.cancel());
+  nextBtn.hidden = true;
+  hint.style.opacity = 0;
+
+  to.el.classList.add('shown', 'pending');
+  to.el.inert = false;
+  to.el.removeAttribute('aria-hidden');
+  artShow(to);
+  if (from) sound.page(i, dir);
+  cur = i;
+  backBtn.hidden = i === 0;
+  segs.forEach((b, j) => {
+    b.getAnimations().forEach((a) => a.cancel());
+    b.style.transform = j < i ? 'scaleX(1)' : 'scaleX(0)';
+  });
+  segs[i].animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: to.time, delay: PUSH, easing: 'linear', fill: 'both' });
+
+  const landed = () => {
+    if (from) {
+      from.el.classList.remove('shown');
+      from.el.inert = true;
+      from.el.setAttribute('aria-hidden', 'true');
+    }
+    to.el.classList.remove('pending');
+    run = makeRun();
+    PLAY[to.kind](to, run);
+    nextTimer = setTimeout(() => showNext(i), to.time);
+    busy = false;
+  };
+  if (from) {
+    const opts = { duration: PUSH, easing: EASE.push };
+    const out = calm ? [{ opacity: 1 }, { opacity: 0 }] : [{ transform: 'none' }, { transform: `translateY(${-dir * 100}%)` }];
+    const enter = calm ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: `translateY(${dir * 100}%)` }, { transform: 'none' }];
+    from.el.animate(out, opts);
+    to.el.animate(enter, opts).finished.then(landed);
+  } else landed();
+}
+const step = (d) => go(cur + d);
+
+nextBtn.onclick = () => step(1);
+const soundBtn = document.getElementById('sound');
+const syncSound = () => {
+  const on = sound.playing();
+  soundBtn.setAttribute('aria-pressed', String(on));
+  soundBtn.setAttribute('aria-label', on ? 'Mute sound' : 'Turn sound on');
+};
+soundBtn.onclick = () => sound.toggle().then(syncSound);
+// The first click, tap or key press anywhere switches sound on, unless it was the mute button itself.
+for (const type of ['pointerdown', 'keydown', 'touchend']) {
+  addEventListener(type, (e) => {
+    if (!e.target.closest?.('#sound')) sound.unlock().then(syncSound);
+  });
+}
+sound.unlock().then(syncSound, () => {});
+const motionBtn = document.getElementById('motion');
+document.body.classList.toggle('calm', calm);
+motionBtn.hidden = !calm;
+motionBtn.onclick = () => {
+  calm = false;
+  document.body.classList.remove('calm');
+  motionBtn.hidden = true;
+  go(cur, true);
+};
+backBtn.onclick = () => step(-1);
+addEventListener('keydown', (e) => {
+  if (e.target.closest?.('button, a') && (e.key === ' ' || e.key === 'Enter')) return;
+  if (['ArrowDown', 'ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) step(1);
+  else if (['ArrowUp', 'ArrowLeft', 'PageUp'].includes(e.key)) step(-1);
+  else if (e.key === 'Home') go(0);
+  else if (e.key === 'End') go(pages.length - 1);
+  else return;
+  e.preventDefault();
+});
+// One scroll gesture is one page: a trackpad's momentum keeps firing, so wait for it to go quiet.
+let wheelSum = 0;
+let wheelLocked = false;
+let wheelQuiet = 0;
+addEventListener('wheel', (e) => {
+  clearTimeout(wheelQuiet);
+  wheelQuiet = setTimeout(() => { wheelLocked = false; wheelSum = 0; }, 200);
+  if (wheelLocked) return;
+  wheelSum += e.deltaY;
+  if (Math.abs(wheelSum) > 30) {
+    wheelLocked = true;
+    step(Math.sign(wheelSum));
+  }
+}, { passive: true });
+let touchY = null;
+addEventListener('touchstart', (e) => (touchY = e.touches[0].clientY), { passive: true });
+addEventListener('touchend', (e) => {
+  if (touchY == null) return;
+  const dy = touchY - e.changedTouches[0].clientY;
+  touchY = null;
+  if (Math.abs(dy) > 40) step(Math.sign(dy));
+});
+// Tapping the page itself moves on, like a story. Buttons and the share page keep their clicks.
+stage.addEventListener('click', (e) => {
+  if (e.target.closest('button, a') || pages[cur]?.kind === 'share') return;
+  step(1);
+});
+
+go(0);
+</script>
+</body>
+</html>

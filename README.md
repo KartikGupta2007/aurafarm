@@ -1,10 +1,12 @@
 # aurafarm
 
-**How much aura did you farm with AI this year?**
+**How much aura did you farm with AI this year?** Spotify Wrapped for Claude Code, Codex, Gemini CLI and Antigravity.
 
 ```sh
 npx aurafarm
 ```
+
+**[See the live demo](https://kartikgupta2007.github.io/aurafarm/)** (sample data, nothing to install).
 
 aurafarm reads the history your AI coding tools already keep on your machine. It scores your year in aura points and opens a brutally honest recap in your browser, one full-screen page at a time, like Wrapped. Scroll, swipe, tap or press space to move on. At the end you get a share card for X, LinkedIn or your story.
 
@@ -86,12 +88,39 @@ Every line in the audit comes from a real number. The rules live in [`src/aura.j
 
 The cost estimate uses public Anthropic API prices. It is a floor, not an invoice. Models without a published price are left out, and the page says which ones.
 
+## FAQ
+
+### How do I see my Claude Code stats for the year?
+
+Run `npx aurafarm`. It reads the history Claude Code keeps in `~/.claude` and shows your messages, tokens, estimated API cost, peak hour, longest streak and most-used slash commands, one page at a time.
+
+### Why does Claude Code's /stats show more tokens than aurafarm?
+
+Claude Code saves each reply as several transcript lines, one per content block (thinking, text, tool call), and every line repeats the reply's full token count. `/stats` adds up every line, so most replies are counted two or three times. aurafarm counts each reply once. This is a known open bug: [anthropics/claude-code#91775](https://github.com/anthropics/claude-code/issues/91775).
+
+### Is there a Wrapped for Codex or Gemini CLI?
+
+Yes. aurafarm also reads Codex, Gemini CLI and Antigravity history, and it combines them into one recap when you use more than one.
+
+### How much would my Claude Code usage cost on the API?
+
+aurafarm estimates it from your token counts at public Anthropic API prices. On a subscription you pay your plan price instead. The estimate shows what the same usage would cost on the API.
+
+### Does aurafarm upload my data?
+
+No. It only reads local files, and the page cannot make network requests. See [Privacy](#privacy).
+
+### Does it work on Windows?
+
+Yes. It runs on macOS, Linux and Windows with Node.js 20 or later.
+
 ## Contributing
 
 ```sh
 git clone https://github.com/KartikGupta2007/aurafarm && cd aurafarm
 npm test             # node:test, no install needed
 node bin/aurafarm.js # run against your own data
+npm run demo         # rebuild the demo page in docs/ with sample data
 ```
 
 To add a tool, create a file in `src/sources/` that returns the activity shape documented in [`src/sources/index.js`](src/sources/index.js). Then register it in the same file and add a test with a fake home folder, as in `test/cli.test.js`.
