@@ -79,8 +79,22 @@ const sources = [
 const w = computeWrap({ sources, year: YEAR });
 const data = JSON.stringify({ ...w, roast: roast(w), aura: aura(w), pkg: 'aurafarm', demo: true }).replace(/</g, '\\u003c');
 
-const title = 'aurafarm: Wrapped for Claude Code, Codex and Gemini CLI (live demo)';
-const description = 'See how much aura you farmed with AI this year. A brutally honest, Wrapped-style year in review for Claude Code, Codex, Gemini CLI and Antigravity. Run npx aurafarm. 100% local.';
+const title = 'Claude Code Wrapped 2026, plus Codex and Gemini CLI | aurafarm';
+const description = "Your Claude Code Wrapped for 2026, plus Codex and Gemini CLI: real token counts (Claude Code's /stats counts most replies twice), API cost, streaks and a roast. Run npx aurafarm.";
+
+// The slides are drawn by JavaScript, so crawlers that read raw HTML (search and AI bots) get the README's FAQ instead.
+const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
+const plain = (md) => md.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/`/g, '').trim();
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const faq = [...readme.split(/^## FAQ$/m)[1].split(/^## /m)[0].matchAll(/^### (.+)\n\n([\s\S]+?)(?=\n### |\s*$)/gm)]
+  .map(([, q, a]) => ({ q: plain(q), a: plain(a) }));
+if (faq.length < 3) throw new Error(`README FAQ parse found ${faq.length} questions`);
+const noscript = `<noscript><article style="max-width:70ch;margin:40px auto;padding:0 20px;line-height:1.6">
+<h1>Claude Code Wrapped 2026: aurafarm, a Spotify Wrapped for Claude Code, Codex and Gemini CLI</h1>
+<p>${esc(description)} Everything runs on your machine; nothing is uploaded.</p>
+<p>Run <code>npx aurafarm</code>. Source: <a href="https://github.com/KartikGupta2007/aurafarm">github.com/KartikGupta2007/aurafarm</a>. Package: <a href="https://www.npmjs.com/package/aurafarm">npmjs.com/package/aurafarm</a>.</p>
+${faq.map((f) => `<h2>${esc(f.q)}</h2>\n<p>${esc(f.a)}</p>`).join('\n')}
+</article></noscript>`;
 const head = `<title>${title}</title>
 <meta name="description" content="${description}">
 <link rel="canonical" href="${SITE}">
@@ -103,12 +117,24 @@ const head = `<title>${title}</title>
   codeRepository: 'https://github.com/KartikGupta2007/aurafarm',
   license: 'https://opensource.org/licenses/MIT',
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-})}</script>`;
+}).replace(/</g, '\\u003c')}</script>
+<script type="application/ld+json">${JSON.stringify({
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+}).replace(/</g, '\\u003c')}</script>`;
 
 const template = readFileSync(new URL('../src/template.html', import.meta.url), 'utf8');
-const html = template.replace(/<title>.*<\/title>/, () => head).replace('/*__WRAP__*/null', () => data);
+const html = template
+  .replace(/<title>.*<\/title>/, () => head)
+  .replace('<body>', () => `<body>\n${noscript}`)
+  .replace('/*__WRAP__*/null', () => data);
 const out = new URL('../docs/', import.meta.url);
 mkdirSync(out, { recursive: true });
 writeFileSync(new URL('index.html', out), html);
 copyFileSync(new URL('../assets/card-x.png', import.meta.url), new URL('card.png', out));
+copyFileSync(new URL('../README.md', import.meta.url), new URL('llms.txt', out));
+writeFileSync(new URL('sitemap.xml', out), `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${SITE}</loc><lastmod>${new Date().toISOString().slice(0, 10)}</lastmod></url></urlset>
+`);
 console.log(`docs/index.html: ${w.archetype.name}, ${aura(w).total} aura, ${w.prompts} prompts`);

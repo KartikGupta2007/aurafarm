@@ -3,17 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>aurafarm: Wrapped for Claude Code, Codex and Gemini CLI (live demo)</title>
-<meta name="description" content="See how much aura you farmed with AI this year. A brutally honest, Wrapped-style year in review for Claude Code, Codex, Gemini CLI and Antigravity. Run npx aurafarm. 100% local.">
+<title>Claude Code Wrapped 2026, plus Codex and Gemini CLI | aurafarm</title>
+<meta name="description" content="Your Claude Code Wrapped for 2026, plus Codex and Gemini CLI: real token counts (Claude Code's /stats counts most replies twice), API cost, streaks and a roast. Run npx aurafarm.">
 <link rel="canonical" href="https://kartikgupta2007.github.io/aurafarm/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://kartikgupta2007.github.io/aurafarm/">
-<meta property="og:title" content="aurafarm: Wrapped for Claude Code, Codex and Gemini CLI (live demo)">
-<meta property="og:description" content="See how much aura you farmed with AI this year. A brutally honest, Wrapped-style year in review for Claude Code, Codex, Gemini CLI and Antigravity. Run npx aurafarm. 100% local.">
+<meta property="og:title" content="Claude Code Wrapped 2026, plus Codex and Gemini CLI | aurafarm">
+<meta property="og:description" content="Your Claude Code Wrapped for 2026, plus Codex and Gemini CLI: real token counts (Claude Code's /stats counts most replies twice), API cost, streaks and a roast. Run npx aurafarm.">
 <meta property="og:image" content="https://kartikgupta2007.github.io/aurafarm/card.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://kartikgupta2007.github.io/aurafarm/card.png">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"aurafarm","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux, Windows","description":"See how much aura you farmed with AI this year. A brutally honest, Wrapped-style year in review for Claude Code, Codex, Gemini CLI and Antigravity. Run npx aurafarm. 100% local.","url":"https://kartikgupta2007.github.io/aurafarm/","downloadUrl":"https://www.npmjs.com/package/aurafarm","codeRepository":"https://github.com/KartikGupta2007/aurafarm","license":"https://opensource.org/licenses/MIT","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"aurafarm","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux, Windows","description":"Your Claude Code Wrapped for 2026, plus Codex and Gemini CLI: real token counts (Claude Code's /stats counts most replies twice), API cost, streaks and a roast. Run npx aurafarm.","url":"https://kartikgupta2007.github.io/aurafarm/","downloadUrl":"https://www.npmjs.com/package/aurafarm","codeRepository":"https://github.com/KartikGupta2007/aurafarm","license":"https://opensource.org/licenses/MIT","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How do I see my Claude Code stats for the year?","acceptedAnswer":{"@type":"Answer","text":"Run npx aurafarm. It reads the history Claude Code keeps in ~/.claude and shows your messages, tokens, estimated API cost, peak hour, longest streak and most-used slash commands, one page at a time."}},{"@type":"Question","name":"Why does Claude Code's /stats show more tokens than aurafarm?","acceptedAnswer":{"@type":"Answer","text":"Claude Code saves each reply as several transcript lines, one per content block (thinking, text, tool call), and every line repeats the reply's full token count. /stats adds up every line, so most replies are counted two or three times. aurafarm counts each reply once. This is a known open bug: anthropics/claude-code#91775."}},{"@type":"Question","name":"Is there a Wrapped for Codex or Gemini CLI?","acceptedAnswer":{"@type":"Answer","text":"Yes. aurafarm also reads Codex, Gemini CLI and Antigravity history, and it combines them into one recap when you use more than one."}},{"@type":"Question","name":"How much would my Claude Code usage cost on the API?","acceptedAnswer":{"@type":"Answer","text":"aurafarm estimates it from your token counts at public Anthropic API prices. On a subscription you pay your plan price instead. The estimate shows what the same usage would cost on the API."}},{"@type":"Question","name":"Does aurafarm upload my data?","acceptedAnswer":{"@type":"Answer","text":"No. It only reads local files, and the page cannot make network requests. See Privacy."}},{"@type":"Question","name":"Does it work on Windows?","acceptedAnswer":{"@type":"Answer","text":"Yes. It runs on macOS, Linux and Windows with Node.js 20 or later."}}]}</script>
 <style>
 /* Registered so the page colour can tween when a count climbs into a new rank. */
 @property --key { syntax: '<color>'; inherits: true; initial-value: #C8FF3D; }
@@ -139,6 +140,23 @@ button { cursor: pointer; }
 </style>
 </head>
 <body>
+<noscript><article style="max-width:70ch;margin:40px auto;padding:0 20px;line-height:1.6">
+<h1>Claude Code Wrapped 2026: aurafarm, a Spotify Wrapped for Claude Code, Codex and Gemini CLI</h1>
+<p>Your Claude Code Wrapped for 2026, plus Codex and Gemini CLI: real token counts (Claude Code's /stats counts most replies twice), API cost, streaks and a roast. Run npx aurafarm. Everything runs on your machine; nothing is uploaded.</p>
+<p>Run <code>npx aurafarm</code>. Source: <a href="https://github.com/KartikGupta2007/aurafarm">github.com/KartikGupta2007/aurafarm</a>. Package: <a href="https://www.npmjs.com/package/aurafarm">npmjs.com/package/aurafarm</a>.</p>
+<h2>How do I see my Claude Code stats for the year?</h2>
+<p>Run npx aurafarm. It reads the history Claude Code keeps in ~/.claude and shows your messages, tokens, estimated API cost, peak hour, longest streak and most-used slash commands, one page at a time.</p>
+<h2>Why does Claude Code's /stats show more tokens than aurafarm?</h2>
+<p>Claude Code saves each reply as several transcript lines, one per content block (thinking, text, tool call), and every line repeats the reply's full token count. /stats adds up every line, so most replies are counted two or three times. aurafarm counts each reply once. This is a known open bug: anthropics/claude-code#91775.</p>
+<h2>Is there a Wrapped for Codex or Gemini CLI?</h2>
+<p>Yes. aurafarm also reads Codex, Gemini CLI and Antigravity history, and it combines them into one recap when you use more than one.</p>
+<h2>How much would my Claude Code usage cost on the API?</h2>
+<p>aurafarm estimates it from your token counts at public Anthropic API prices. On a subscription you pay your plan price instead. The estimate shows what the same usage would cost on the API.</p>
+<h2>Does aurafarm upload my data?</h2>
+<p>No. It only reads local files, and the page cannot make network requests. See Privacy.</p>
+<h2>Does it work on Windows?</h2>
+<p>Yes. It runs on macOS, Linux and Windows with Node.js 20 or later.</p>
+</article></noscript>
 <canvas class="aura" aria-hidden="true"></canvas>
 <canvas class="aura" aria-hidden="true"></canvas>
 <div class="grain" aria-hidden="true"></div>
