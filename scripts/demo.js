@@ -92,7 +92,7 @@ if (faq.length < 3) throw new Error(`README FAQ parse found ${faq.length} questi
 const noscript = `<noscript><article style="max-width:70ch;margin:40px auto;padding:0 20px;line-height:1.6">
 <h1>Claude Code Wrapped 2026: aurafarm, a Spotify Wrapped for Claude Code, Codex and Gemini CLI</h1>
 <p>${esc(description)} Everything runs on your machine; nothing is uploaded.</p>
-<p>Run <code>npx aurafarm</code>. Source: <a href="https://github.com/KartikGupta2007/aurafarm">github.com/KartikGupta2007/aurafarm</a>. Package: <a href="https://www.npmjs.com/package/aurafarm">npmjs.com/package/aurafarm</a>.</p>
+<p>Run <code>npx aurafarm</code>. Source: <a href="https://github.com/KartikGupta2007/aurafarm">github.com/KartikGupta2007/aurafarm</a>. Package: <a href="https://www.npmjs.com/package/aurafarm">npmjs.com/package/aurafarm</a>. Made by <a href="https://kartik.is-a.dev">Kartik Gupta</a>.</p>
 ${faq.map((f) => `<h2>${esc(f.q)}</h2>\n<p>${esc(f.a)}</p>`).join('\n')}
 </article></noscript>`;
 const head = `<title>${title}</title>
