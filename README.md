@@ -33,14 +33,14 @@ When aurafarm finds more than one tool, it asks which ones to include. Press Ent
 |---|---|
 | Claude Code | `~/.claude/history.jsonl`, `~/.claude/stats-cache.json` and the session transcripts in `~/.claude/projects` (or `$CLAUDE_CONFIG_DIR`) |
 | Codex | `~/.codex/history.jsonl`, the session files in `~/.codex/sessions` and the session index `~/.codex/state_*.sqlite` (or `$CODEX_HOME`) |
-| Antigravity | `~/.gemini/antigravity-cli/history.jsonl` and the conversation timestamps |
+| Antigravity (app, IDE and CLI) | `conversations/` and the transcripts in `brain/`, inside `~/.gemini/antigravity`, `~/.gemini/antigravity-ide` and `~/.gemini/antigravity-cli`, plus the CLI's `history.jsonl` |
 | Gemini CLI | `~/.gemini/tmp/*/logs.json` and `~/.gemini/tmp/*/chats/*.json` |
 
-Message counts, tokens and cost depend on what each tool records. Claude Code, Codex and Gemini CLI record tokens. Antigravity only records prompts.
+Message counts, tokens and cost depend on what each tool records. All four record tokens, but Antigravity conversations saved by older versions (`.pb` files) are not readable, so they add messages and no tokens.
 
 Claude Code refreshes `stats-cache.json` only when you open `/stats`, and it counts each reply's tokens once per content block, which is usually twice. So aurafarm recounts every day it still has a transcript for, counting each reply once. Claude Code deletes transcripts after 30 days. For older days, aurafarm uses the cache and scales its tokens by the overcount it measured on the days both cover.
 
-Codex's session index needs Node.js 22.13 or later. On older Node, Codex sessions and tokens only come from the session files Codex has not deleted yet.
+Codex's session index and Antigravity's token counts need Node.js 22.13 or later. On older Node, Codex sessions and tokens only come from the session files Codex has not deleted yet, and Antigravity shows no tokens.
 
 ## Privacy
 

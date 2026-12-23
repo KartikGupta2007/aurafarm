@@ -6,28 +6,17 @@
 import { readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { dayKey, listFiles, readJsonLines } from '../files.js';
+import { dayKey, listFiles, readJsonLines, readSqlite } from '../files.js';
 
-// Returns [] when Node has no node:sqlite (it ships unflagged from 22.13) or the index is missing or changed.
 function readThreads(dir) {
-  // Older Node prints an "experimental" warning when node:sqlite loads; it is noise in a CLI.
-  const warn = process.emitWarning;
-  process.emitWarning = () => {};
-  let db;
+  let names;
   try {
-    const sqlite = process.getBuiltinModule?.('node:sqlite');
-    const file = readdirSync(dir)
-      .filter((name) => /^state_\d+\.sqlite$/.test(name))
-      .sort((a, b) => parseInt(b.slice(6)) - parseInt(a.slice(6)))[0];
-    if (!sqlite || !file) return [];
-    db = new sqlite.DatabaseSync(join(dir, file), { readOnly: true });
-    return db.prepare('SELECT created_at, model, tokens_used FROM threads').all();
+    names = readdirSync(dir);
   } catch {
     return [];
-  } finally {
-    db?.close();
-    process.emitWarning = warn;
   }
+  const file = names.filter((name) => /^state_\d+\.sqlite$/.test(name)).sort((a, b) => parseInt(b.slice(6)) - parseInt(a.slice(6)))[0];
+  return file ? readSqlite(join(dir, file), 'SELECT created_at, model, tokens_used FROM threads') : [];
 }
 
 function readSession(path) {
