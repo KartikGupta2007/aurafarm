@@ -2,7 +2,8 @@
 import { dayKey } from './files.js';
 
 // $ per million tokens: [input, output, cache read]. Cache writes cost 1.25x input.
-// Source: Anthropic API price list, Nov 2026. Models not listed get no cost; we never guess a price.
+// Sources: Anthropic API price list, Nov 2026; Gemini API price list, Dec 2026. Models not listed get no
+// cost; we never guess a price.
 const PRICES = {
   'claude-fable-5-2': [8, 40, 0.2],
   'claude-fable-5-1': [10, 50, 0.25],
@@ -20,6 +21,17 @@ const PRICES = {
   'claude-sonnet-4-6': [3, 15, 0.3],
   'claude-haiku-5-5': [0.1, 0.5, 0.01],
   'claude-haiku-4-5': [1, 5, 0.1],
+  'gemini-4-carbon': [4, 20, 0.2],
+  'gemini-4-neon': [3, 15, 0.15],
+  'gemini-4-hydrogen': [1.5, 7.5, 0.075],
+  // shortcut: 3.8 and 3.6 Flash cost half price until 31 Dec 2026; double both rows for 2027 usage.
+  'gemini-3.8-flash': [0.75, 3.75, 0.075],
+  'gemini-3.6-flash': [0.75, 3.75, 0.075],
+  'gemini-3.5-flash': [1.5, 9, 0.15], // no longer on the list; this is what it cost while Google sold it
+  'gemini-3.5-flash-lite': [0.3, 2.5, 0.03],
+  // shortcut: prompts over 200K tokens cost about double, so this is a floor; price each reply to fix that.
+  'gemini-3.1-pro': [2, 12, 0.2],
+  'gemini-3-flash': [0.5, 3, 0.05],
 };
 
 // Longest matching prefix wins, so 'claude-opus-5-5' does not fall back to 'claude-opus-5'.
@@ -50,6 +62,14 @@ export function apiCost(modelUsage = {}) {
       1e6;
   }
   return { usd, unpriced };
+}
+
+// Adds one { model: usage } map into another. Two tools can use the same model.
+export function addUsage(into, usage) {
+  for (const [model, u] of Object.entries(usage)) {
+    const total = (into[model] ??= {});
+    for (const [kind, n] of Object.entries(u)) total[kind] = (total[kind] || 0) + n;
+  }
 }
 
 export function modelName(id) {
@@ -143,7 +163,8 @@ export function computeWrap({ sources, year }) {
     .filter((ls) => ls && new Date(ls.ts).getFullYear() === year)
     .sort((a, b) => b.messages - a.messages)[0];
 
-  const usage = Object.assign({}, ...sources.map((s) => s.activity.usage));
+  const usage = {};
+  for (const s of sources) addUsage(usage, s.activity.usage);
   const { usd, unpriced } = apiCost(usage);
   const usageStart = sources.map((s) => s.activity.usageSince).filter(Boolean).sort()[0];
 
@@ -174,7 +195,7 @@ export function computeWrap({ sources, year }) {
     busiestDay: busiest,
     tokens,
     models: ranked(tokensByModel, 5).map(([id, t]) => ({ name: modelName(id), pct: pct(t, tokens) })),
-    cost: usd > 0 ? { usd: Math.round(usd), allTime: !!usageStart && new Date(usageStart).getFullYear() < year, unpriced } : null,
+    cost: usd >= 0.5 ? { usd: Math.round(usd), allTime: !!usageStart && new Date(usageStart).getFullYear() < year, unpriced } : null,
     longestSession: longest ? { messages: longest.messages, hours: Math.round(longest.ms / 36e5) } : null,
     hours,
     peakHour: prompts.length ? hours.indexOf(Math.max(...hours)) : null,

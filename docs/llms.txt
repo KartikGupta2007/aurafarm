@@ -86,7 +86,7 @@ Every line in the audit comes from a real number. The rules live in [`src/aura.j
 | Each 1% of prompts after 10pm (when 25% or more) | −10 |
 | Each 1% of prompts on weekends (when 25% or more) | −5 |
 
-The cost estimate uses public Anthropic API prices. It is a floor, not an invoice. Models without a published price are left out, and the page says which ones.
+The cost estimate uses public Anthropic and Google API prices, for Claude Code and Antigravity. It is a floor, not an invoice. Models without a published price are left out, and the page says which ones. Gemini CLI tokens are not priced.
 
 ## FAQ
 

@@ -197,12 +197,22 @@ test('antigravity: reads tokens and models from conversation databases', { skip:
   };
   const first = reply(1, 'r1', [1000, 50, 20000], placeholder);
   save('a', [[1, at(8, 1)], [300, at(8, 2)]], [first, reply(300, 'r2', [5, 6, 0], [...field(19, 'x'), ...field(21, 'Gemini 3.1 Pro (Low)')])]);
+  save('b', [[0, at(8, 3)]], [
+    reply(0, 'r3', [1, 0, 0], field(21, 'Claude Opus 4.6 (Thinking)')),
+    reply(0, 'r4', [2, 0, 0], [...field(19, 'gemini-pro-orchestrator-neon'), ...field(21, 'Orchestrator (Neon)')]),
+    reply(0, 'r5', [3, 0, 0], field(19, 'some-new-model')),
+  ]);
   save('fork', [[1, at(8, 1)]], [first, Uint8Array.from([10, 255])]); // a copied reply and a corrupt one
 
   const a = loadFrom(home, antigravity);
-  assert.deepEqual(a.tokens, [
-    { date: '2026-08-01', model: 'Gemini 3.1 Pro', tokens: 21050 },
-    { date: '2026-08-02', model: 'Gemini 3.1 Pro', tokens: 11 },
+  assert.deepEqual(a.tokens.sort((x, y) => y.tokens - x.tokens), [
+    { date: '2026-08-01', model: 'gemini-3.1-pro', tokens: 21050 },
+    { date: '2026-08-02', model: 'gemini-3.1-pro', tokens: 11 },
+    { date: '2026-08-03', model: 'some-new-model', tokens: 3 },
+    { date: '2026-08-03', model: 'gemini-4-neon', tokens: 2 },
+    { date: '2026-08-03', model: 'claude-opus-4-6', tokens: 1 },
   ]);
-  assert.equal(total(a.daily, 'sessions'), 2);
+  assert.deepEqual(a.usage['gemini-3.1-pro'], { inputTokens: 1005, outputTokens: 56, cacheCreationInputTokens: 0, cacheReadInputTokens: 20000 });
+  assert.equal(a.usageSince, '2026-08-01');
+  assert.equal(total(a.daily, 'sessions'), 3);
 });

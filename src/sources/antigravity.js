@@ -6,22 +6,25 @@
 import { homedir } from 'node:os';
 import { basename, extname, join } from 'node:path';
 import { dayKey, listFiles, readJsonLines, readSqlite } from '../files.js';
+import { addUsage } from '../stats.js';
 
 const APPS = ['antigravity', 'antigravity-ide', 'antigravity-cli'];
 
-// The app saves some models only as a numbered placeholder. The names come from the app's own model list (Oct 2026).
-const PLACEHOLDERS = {
-  M16: 'Gemini 3.1 Pro',
-  M18: 'Gemini 3 Flash',
-  M26: 'Claude Opus 4.6',
-  M35: 'Claude Sonnet 4.6',
-  M36: 'Gemini 3.1 Pro',
-  M37: 'Gemini 3.1 Pro',
-  M84: 'Gemini 3.5 Flash',
-  M318: 'Gemini 3.8 Flash',
-  M319: 'Gemini 3.8 Flash',
-  M320: 'Gemini 3.8 Flash',
+// Antigravity saves some models only under internal names: a number (MODEL_PLACEHOLDER_M16) or an alias.
+// Google can point a number at another model later. The list is from Dec 2026.
+const INTERNAL_NAMES = {
+  'claude-opus-4-6': ['M26'],
+  'claude-sonnet-4-6': ['M35'],
+  'gemini-3-flash': ['M18'],
+  'gemini-3.1-pro': ['M16', 'M36', 'M37'],
+  'gemini-3.5-flash': ['M20', 'M132', 'M133', 'M187', 'gemini-3-flash-a', 'gemini-3-flash-b', 'gemini-3-flash-agent'],
+  'gemini-3.8-flash': ['M318', 'M319', 'M320'],
+  'gemini-4-argon': ['M668', 'M681', 'gemini-pro-orchestrator-argon', 'gemini-pro-orchestrator-g1-pro'],
+  'gemini-4-carbon': ['M667', 'gemini-pro-orchestrator'],
+  'gemini-4-hydrogen': ['M525', 'M526', 'M527', 'M528', 'M669', 'gemini-flash-worker-agy'],
+  'gemini-4-neon': ['M532', 'M533', 'M534', 'M535', 'M537', 'gemini-pro-orchestrator-neon'],
 };
+const MODELS = Object.fromEntries(Object.entries(INTERNAL_NAMES).flatMap(([model, names]) => names.map((name) => [name, model])));
 
 // Protobuf numbers use 7 bits per byte; the high bit means another byte follows. Returns [number, next index].
 function varint(bytes, i) {
@@ -57,9 +60,15 @@ function decode(message) {
 const text = (bytes) => bytes && Buffer.from(bytes).toString('utf8');
 
 function modelOf(chat) {
+  // "Claude Opus 4.6 (Thinking)" becomes claude-opus-4-6, the id the other tools use. Labels without a version say too little.
+  const label = text(chat[21]?.[0]);
+  if (/^(claude|gemini|gpt)\b.*\d/i.test(label)) {
+    const id = label.replace(/ \(.*$/, '').toLowerCase().replaceAll(' ', '-');
+    return id.startsWith('claude-') ? id.replaceAll('.', '-') : id;
+  }
   const attributes = Object.fromEntries((chat[20] ?? []).map(decode).map((pair) => [text(pair[1]?.[0]), text(pair[2]?.[0])]));
-  const label = text(chat[21]?.[0])?.replace(/ \([^)]*\)$/, ''); // "Gemini 3.1 Pro (High)"
-  return label || PLACEHOLDERS[attributes.model_enum?.replace('MODEL_PLACEHOLDER_', '')] || text(chat[19]?.[0]) || 'unknown';
+  const id = text(chat[19]?.[0]);
+  return MODELS[id] ?? MODELS[attributes.model_enum?.replace('MODEL_PLACEHOLDER_', '')] ?? id ?? 'unknown';
 }
 
 // One row per model reply. Replies often carry no time of their own, so each takes the time of its first step.
@@ -68,14 +77,15 @@ function readReplies(file) {
   return readSqlite(file.path, 'SELECT data FROM gen_metadata', (row) => {
     const reply = decode(row.data);
     const chat = decode(reply[1]?.[0]);
-    const usage = decode(chat[4]?.[0]);
+    const counts = decode(chat[4]?.[0]);
+    const count = (field) => counts[field]?.[0] ?? 0;
     const seconds = stepSeconds.get(varint(reply[2]?.[0] ?? [], 0)[0]);
     return {
-      id: text(usage[11]?.[0]),
+      id: text(counts[11]?.[0]),
       date: dayKey(seconds ? seconds * 1000 : file.mtime),
       model: modelOf(chat),
-      // Uncached input, output (thinking included), cache write, cache read.
-      tokens: [2, 3, 4, 5].reduce((n, field) => n + (usage[field]?.[0] ?? 0), 0),
+      // Input leaves out cached tokens, and output includes thinking.
+      usage: { inputTokens: count(2), outputTokens: count(3), cacheCreationInputTokens: count(4), cacheReadInputTokens: count(5) },
     };
   });
 }
@@ -109,6 +119,7 @@ export default {
 
     const daily = [];
     const tokens = [];
+    const usage = {};
     const seen = new Set();
     for (const [id, c] of conversations) {
       const steps = readJsonLines(join(c.logs, 'logs', 'transcript.jsonl')).filter((s) => !Number.isNaN(Date.parse(s.created_at)));
@@ -120,11 +131,13 @@ export default {
         if (s.type === 'PLANNER_RESPONSE') daily.push({ date: dayKey(s.created_at), messages: helper ? 0 : 1, sessions: 0, toolCalls: s.tool_calls?.length ?? 0 });
       }
       if (!c.path.endsWith('.db')) continue;
-      for (const { id: reply, ...row } of readReplies(c)) {
+      for (const reply of readReplies(c)) {
+        const total = Object.values(reply.usage).reduce((n, count) => n + count, 0);
         // A forked conversation repeats the replies it was forked from.
-        if (!row.tokens || (reply && seen.has(reply))) continue;
-        if (reply) seen.add(reply);
-        tokens.push(row);
+        if (!total || (reply.id && seen.has(reply.id))) continue;
+        if (reply.id) seen.add(reply.id);
+        tokens.push({ date: reply.date, model: reply.model, tokens: total });
+        addUsage(usage, { [reply.model]: reply.usage });
       }
     }
 
@@ -132,8 +145,8 @@ export default {
       prompts,
       daily: [...prompts.map((p) => ({ date: dayKey(p.ts), messages: 1, sessions: 0, toolCalls: 0 })), ...daily],
       tokens,
-      usage: {},
-      usageSince: null,
+      usage,
+      usageSince: tokens.map((t) => t.date).sort()[0] ?? null,
       longestSession: null,
     };
   },

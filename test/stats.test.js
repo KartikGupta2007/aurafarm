@@ -61,11 +61,20 @@ test('apiCost prices known models and lists unknown ones', () => {
   assert.equal(apiCost({ 'claude-opus-5-5': million }).usd, 29.2);
   // Longest prefix wins: Opus 5 is $5 / $25 / $0.50, cache write $6.25
   assert.equal(apiCost({ 'claude-opus-5': million }).usd, 36.75);
+  // Gemini 3.1 Pro: $2 in + $12 out + $0.20 cache read. Flash-Lite must not fall back to Flash.
+  assert.equal(apiCost({ 'gemini-3.1-pro': { ...million, cacheCreationInputTokens: 0 } }).usd, 14.2);
+  assert.equal(apiCost({ 'gemini-3.5-flash-lite': { inputTokens: 1e6 } }).usd, 0.3);
   assert.deepEqual(apiCost({ 'gpt-6.1-sol': million, '<synthetic>': million }), { usd: 0, unpriced: ['gpt-6.1-sol'] });
 });
 
 test('cost is labelled all-time when usage started in an earlier year', () => {
   assert.deepEqual(wrap(claude).cost, { usd: 24, allTime: true, unpriced: [] });
+});
+
+test('cost adds up when two tools use the same model', () => {
+  const usage = { 'claude-opus-4-6': { inputTokens: 1e6 } };
+  assert.equal(computeWrap({ year: 2026, sources: [source('claude', { usage }), source('antigravity', { usage })] }).cost.usd, 10);
+  assert.equal(wrap({ usage: { 'claude-opus-4-6': { inputTokens: 1e4 } } }).cost, null, 'never shows $0');
 });
 
 test('reads habits from prompt text without keeping the text', () => {
